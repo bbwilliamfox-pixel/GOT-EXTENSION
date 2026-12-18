@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Quest ChatGPT Enhancer
 // @namespace    https://github.com/bbwilliamfox-pixel/GOT-EXTENSION
-// @version      0.4.0
+// @version      0.4.1
 // @description  Larger ChatGPT dictation control and optional experimental keyboard-focus prevention for Quest Firefox.
 // @author       GOT-EXTENSION
 // @match        https://chatgpt.com/*
@@ -18,9 +18,9 @@
 (() => {
 'use strict';
 if(window.top!==window.self)return;
-const version='0.4.0';
+const version='0.4.1';
 let size=Math.max(44,Math.min(120,Number(GM_getValue('size',92))||92));
-let suppress=GM_getValue('suppressKeyboard',true), native=null, guard=0, status='Waiting for detection';
+let suppress=GM_getValue('speechOnly041',true), native=null, guard=0, status='Waiting for detection';
 const id='quest-enhancer-mic';
 const style=document.createElement('style');
 style.textContent='#'+id+'{position:fixed;left:16px;bottom:110px;z-index:9999;border:1px solid #888;border-radius:50%;background:Canvas;color:CanvasText;display:grid;place-items:center;cursor:pointer;touch-action:manipulation} .quest-native-mic-hidden{opacity:0!important;pointer-events:none!important}';
@@ -39,7 +39,7 @@ function restore(){native?.classList.remove('quest-native-mic-hidden');}
 function detect(){restore();native=find();status=native?'Native microphone detected':'Native microphone not detected';return native;}
 function editor(e){return e instanceof HTMLElement&&(e.matches('textarea,input,[contenteditable="true"],[role="textbox"]')||e.closest('[contenteditable="true"]'));}
 function blur(){if(editor(document.activeElement))document.activeElement.blur();}
-document.addEventListener('focusin',e=>{if(suppress&&performance.now()<guard&&editor(e.target))e.target.blur();},true);
+document.addEventListener('focusin',e=>{if(suppress&&editor(e.target)&&e.target.matches('#prompt-textarea, #prompt-textarea *'))e.target.blur();},true);
 document.addEventListener('pointerdown',e=>{if(editor(e.target))guard=0;},true);
 b.addEventListener('pointerdown',e=>{if(suppress){e.preventDefault();guard=performance.now()+1200;blur();}});
 b.addEventListener('click',()=>{
@@ -66,7 +66,7 @@ function action(label,fn){const x=document.createElement('button');x.type='butto
 function toggle(label,value,fn){action(label+': '+(value?'ON':'OFF'),()=>{fn();render();});}
 const range=document.createElement('input');range.type='range';range.min=44;range.max=120;range.value=size;range.setAttribute('aria-label','Microphone size');range.oninput=()=>{size=Number(range.value);resize();GM_setValue('size',size);pre.textContent=fullReport();};panel.append(range);
 action('Position: '+side,()=>{side=side==='left'?'right':'left';GM_setValue('side',side);apply();render();});
-toggle('Keyboard suppression (experimental)',suppress,()=>{suppress=!suppress;GM_setValue('suppressKeyboard',suppress);});
+toggle('Keyboard suppression (experimental)',suppress,()=>{suppress=!suppress;GM_setValue('speechOnly041',suppress);});
 toggle('Show original microphone',show,()=>{show=!show;GM_setValue('showNative',show);apply();});
 action('Refresh diagnostics',()=>{detect();apply();render();});
 action('Check published version',()=>{latest='Checking…';render();GM_xmlhttpRequest({method:'GET',url:url+'?check='+Date.now(),timeout:10000,onload:r=>{latest=r.status===200?(r.responseText.match(/@version\\s+([^\\s]+)/)||[])[1]||'Unknown':'HTTP '+r.status;render();},onerror:()=>{latest='Network error';render();},ontimeout:()=>{latest='Timed out';render();}});});
@@ -77,5 +77,18 @@ action('Close',()=>{panel.hidden=true;});}
 diag.onclick=()=>{panel.hidden=!panel.hidden;if(!panel.hidden){detect();apply();render();}};
 GM_registerMenuCommand('Restore original microphone',()=>{restore();b.remove();status='Restored by user';});
 GM_registerMenuCommand('Change microphone size',()=>{const v=prompt('Diameter (44–120 px)',String(size));if(v===null)return;const n=Number(v);if(n>=44&&n<=120){size=Math.round(n);GM_setValue('size',size);resize();}});
-GM_registerMenuCommand('Toggle experimental keyboard suppression',()=>{suppress=!suppress;GM_setValue('suppressKeyboard',suppress);alert('Keyboard suppression '+(suppress?'ON':'OFF'));});
+GM_registerMenuCommand('Toggle experimental keyboard suppression',()=>{suppress=!suppress;GM_setValue('speechOnly041',suppress);alert('Keyboard suppression '+(suppress?'ON':'OFF'));});
+
+const send=document.createElement('button');send.type='button';send.setAttribute('aria-label','Quest send message');send.innerHTML='<svg width="44%" height="44%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21V3M4 11l8-8 8 8"/></svg>';send.style.cssText='position:fixed;z-index:9999;border:1px solid #888;border-radius:50%;background:Canvas;color:CanvasText;display:grid;place-items:center;touch-action:manipulation';document.body.append(send);
+function sendNative(){return document.querySelector('button[data-testid="send-button"],button[aria-label="Send prompt"],button[aria-label="Send message"]');}
+send.addEventListener('pointerdown',e=>e.preventDefault());
+send.addEventListener('click',()=>{const t=sendNative();if(t&&!t.disabled)t.click();});
+document.addEventListener('pointerdown',e=>{if(suppress&&e.target instanceof Element&&e.target.closest('#prompt-textarea')){e.preventDefault();blur();}},true);
+let previousForm=null;
+function layout(){const ed=document.querySelector('#prompt-textarea');const f=ed?.closest('form')||ed?.closest('[data-type="unified-composer"]');if(!f)return;
+if(previousForm!==f){if(previousForm)previousForm.style.removeProperty('max-width');previousForm=f;}
+const parent=f.parentElement?.getBoundingClientRect();const available=parent?.width||innerWidth;const d=Math.min(size,Math.max(44,(available-180)/2-12));f.style.maxWidth=Math.max(180,Math.min(560,available-2*(d+12)))+'px';f.style.marginInline='auto';
+const r=f.getBoundingClientRect();const y=Math.max(0,Math.min(innerHeight-d,r.top+(r.height-d)/2));for(const [el,x] of [[b,r.left-d-8],[send,r.right+8]]){el.style.width=d+'px';el.style.height=d+'px';el.style.left=Math.max(0,Math.min(innerWidth-d,x))+'px';el.style.right='auto';el.style.top=y+'px';el.style.bottom='auto';}
+const t=sendNative();send.disabled=!t||t.disabled;send.style.opacity=send.disabled?'.4':'1';if(t)t.style.opacity='0';diag.style.left=Math.max(0,r.left-d-8)+'px';diag.style.top=Math.max(0,y-32)+'px';diag.style.bottom='auto';}
+layout();window.addEventListener('resize',layout);setInterval(layout,750);
 })();
