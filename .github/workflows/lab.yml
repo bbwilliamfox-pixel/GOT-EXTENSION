@@ -15,4 +15,4 @@ jobs:
           node-version: '22'
       - run: npm install --no-save @playwright/test@1.51.1
       - run: npx playwright install --with-deps firefox
-      - run: npx playwright test lab/probe.spec.cjs --browser=firefox
+      - run: npx playwright test lab --browser=firefox
