@@ -1,0 +1,2 @@
+# User-approved layout
+84px circular native microphone left, 84px circular native send right, 280px composer, 24px gaps. Preserve original X. Preferred total 496px; conservative threshold 520px. Experimental transaction only, not integrated into runtime. Fixed positioning is deliberately isolated and geometry checked; must add lifecycle/resize/scroll rollback and test live transformed ancestors before promotion. Native controls not cloned. No stable release.
