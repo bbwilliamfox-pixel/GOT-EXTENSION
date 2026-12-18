@@ -1,0 +1,1 @@
+(()=>{'use strict';function createLifecycle(){const cleanup=[];let closed=false;return {add(fn){if(closed){fn();return;}cleanup.push(fn);},close(){if(closed)return [];closed=true;const errors=[];while(cleanup.length){try{cleanup.pop()();}catch(e){errors.push(String(e));}}return errors;},get closed(){return closed;}};}window.qeLabLifecycle=createLifecycle;})();
