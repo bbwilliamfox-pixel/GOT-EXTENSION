@@ -1,7 +1,7 @@
 {
-  "revision": 2,
+  "revision": 3,
   "micSize": 110,
-  "composerMax": 560,
+  "composerMax": 380,
   "gap": 8,
   "keyboardSuppression": true
 }
