@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Quest ChatGPT Enhancer
 // @namespace    https://github.com/bbwilliamfox-pixel/GOT-EXTENSION
-// @version      0.1.0
+// @version      0.2.0
 // @description  Larger ChatGPT dictation control and optional experimental keyboard-focus prevention for Quest Firefox.
 // @author       GOT-EXTENSION
 // @match        https://chatgpt.com/*
@@ -14,108 +14,56 @@
 // ==/UserScript==
 
 (() => {
-  'use strict';
-  if (window.top !== window.self) return;
-  const PREFIX = 'quest-chatgpt-enhancer';
-  const DEFAULTS = { size: 92, suppressKeyboard: false };
-  const read = (k) => {
-    try { return typeof GM_getValue === 'function' ? GM_getValue(k, DEFAULTS[k]) : DEFAULTS[k]; }
-    catch { return DEFAULTS[k]; }
-  };
-  const write = (k, v) => {
-    try { if (typeof GM_setValue === 'function') GM_setValue(k, v); }
-    catch (err) { console.warn('[Quest Enhancer] Settings could not be saved:', err); }
-  };
-  const config = {
-    size: Math.max(44, Math.min(120, Number(read('size')) || DEFAULTS.size)),
-    suppressKeyboard: Boolean(read('suppressKeyboard')),
-  };
-
-  // Intentionally restricted to recognizable ChatGPT dictation button labels.
-  // It does not replace or automate ChatGPT microphone capture.
-  const words = /dictat(e|ion)|voice input|speech.to.text|start dictation|microphone/i;
-  const excluded = /voice mode|start voice|end voice|stop voice|audio playback|read aloud/i;
-  const candidateButtons = () => document.querySelectorAll('button, [role="button"]');
-  const isDictation = (el) => {
-    if (!el || !el.isConnected) return false;
-    const attrs = [el.getAttribute('aria-label'), el.getAttribute('title'), el.getAttribute('data-testid'),
-      el.getAttribute('data-state'), el.textContent?.slice(0, 80)].filter(Boolean).join(' ');
-    if (excluded.test(attrs)) return false;
-    return words.test(attrs);
-  };
-  const style = document.createElement('style');
-  style.id = `${PREFIX}-style`;
-  document.documentElement.appendChild(style);
-  const refreshStyle = () => {
-    style.textContent = `
-      button[data-${PREFIX}="mic"], [role="button"][data-${PREFIX}="mic"] {
-        min-width: ${config.size}px !important;
-        min-height: ${config.size}px !important;
-        width: ${config.size}px !important;
-        height: ${config.size}px !important;
-        flex-shrink: 0 !important;
-        border-radius: 9999px !important;
-        touch-action: manipulation !important;
-      }
-      [data-${PREFIX}="mic"] svg {
-        width: ${Math.round(config.size * 0.43)}px !important;
-        height: ${Math.round(config.size * 0.43)}px !important;
-      }
-    `;
-  };
-  refreshStyle();
-  let scanQueued = false;
-  const scan = () => {
-    scanQueued = false;
-    for (const b of candidateButtons()) {
-      const isTarget = isDictation(b);
-      if (isTarget) b.setAttribute(`data-${PREFIX}`, 'mic');
-      else if (b.hasAttribute(`data-${PREFIX}`)) b.removeAttribute(`data-${PREFIX}`);
-    }
-  };
-  const scheduleScan = () => {
-    if (scanQueued) return;
-    scanQueued = true;
-    requestAnimationFrame(scan);
-  };
-  const observer = new MutationObserver(scheduleScan);
-  observer.observe(document.body, { childList: true, subtree: true,
-    attributes: true, attributeFilter: ['aria-label', 'title', 'data-testid'] });
-  scheduleScan();
-
-  // Experimental: blur the composer only when the dictation button is pressed.
-  // Quest's OS keyboard may still open. Do not cancel the microphone event.
-  document.addEventListener('pointerdown', (event) => {
-    if (!config.suppressKeyboard) return;
-    const target = event.target;
-    if (!(target instanceof Element)) return;
-    const button = target.closest('button, [role="button"]');
-    if (!button || !isDictation(button)) return;
-    const focus = document.activeElement;
-    if (focus instanceof HTMLElement && focus !== button &&
-        (focus.matches('textarea,input,[contenteditable="true"],[role="textbox"]') ||
-         focus.closest('[contenteditable="true"]'))) {
-      focus.blur();
-    }
-  }, true);
-
-  const register = typeof GM_registerMenuCommand === 'function' ? GM_registerMenuCommand : null;
-  if (register) {
-    register('Quest Enhancer: change microphone size', () => {
-      const response = prompt('Microphone diameter (44–120 pixels)', String(config.size));
-      if (response === null) return;
-      const size = Number(response);
-      if (!Number.isFinite(size) || size < 44 || size > 120) {
-        alert('Enter a number between 44 and 120.'); return;
-      }
-      config.size = Math.round(size);
-      write('size', config.size);
-      refreshStyle();
-    });
-    register('Quest Enhancer: keyboard suppression ' + (config.suppressKeyboard ? 'ON' : 'OFF'), () => {
-      config.suppressKeyboard = !config.suppressKeyboard;
-      write('suppressKeyboard', config.suppressKeyboard);
-      alert('Experimental keyboard suppression is now ' + (config.suppressKeyboard ? 'ON' : 'OFF') + '. Reopen the Violentmonkey menu to see the refreshed status.');
-    });
-  }
+ 'use strict';
+ if(window.top!==window.self)return;
+ let size=Math.max(44,Math.min(120,Number(GM_getValue('size',92))||92));
+ let suppress=GM_getValue('suppressKeyboard',false);
+ const id='quest-floating-mic';
+ const css=document.createElement('style');
+ css.textContent='#'+id+'{position:fixed;z-index:1000;border:1px solid #888;border-radius:50%;background:Canvas;color:CanvasText;display:grid;place-items:center;padding:0;cursor:pointer;touch-action:manipulation;box-shadow:0 2px 8px #0003}';
+ document.head.append(css);
+ const floating=document.createElement('button');
+ floating.id=id;floating.type='button';floating.setAttribute('aria-label','Start dictation (Quest)');
+ floating.innerHTML='<svg width="44%" height="44%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg>';
+ floating.hidden=true;floating.style.display='none';document.body.append(floating);
+ let native=null, composer=null, guardUntil=0;
+ const editor=()=>document.querySelector('#prompt-textarea, [contenteditable="true"][role="textbox"]');
+ const isEditor=e=>e instanceof HTMLElement && (e.matches('textarea,input,[contenteditable="true"],[role="textbox"]')||e.closest('[contenteditable="true"]'));
+ const blur=()=>{if(isEditor(document.activeElement))document.activeElement.blur();};
+ document.addEventListener('focusin',e=>{if(suppress&&performance.now()<guardUntil&&isEditor(e.target))e.target.blur();},true);
+ function locate(){
+   const input=editor();
+   composer=input?.closest('form')||input?.closest('[data-type="unified-composer"]')||null;
+   const scope=composer||document;
+   native=Array.from(scope.querySelectorAll('button,[role="button"]')).find(b=>{
+     if(b===floating||!b.getClientRects().length)return false;
+     const label=[b.getAttribute('aria-label'),b.title,b.getAttribute('data-testid')].join(' ');
+     return /dictat|voice input|speech.to.text|microphone/i.test(label)&&!/voice mode|start voice|stop voice|read aloud/i.test(label);
+   })||null;
+   const anchor=composer||native;
+   if(!native||!anchor){floating.style.display='none';return;}
+   const r=anchor.getBoundingClientRect();
+   const w=window.innerWidth,h=window.innerHeight;
+   const right=r.right+10;
+   const x=right+size<=w-8?right:Math.max(8,Math.min(w-size-8,r.right-size));
+   const y=right+size<=w-8?r.bottom-size: r.top-size-10;
+   Object.assign(floating.style,{display:'grid',width:size+'px',height:size+'px',left:x+'px',top:Math.max(8,Math.min(h-size-8,y))+'px'});
+   floating.disabled=!!native.disabled;
+ }
+ floating.addEventListener('pointerdown',e=>{if(suppress){e.preventDefault();guardUntil=performance.now()+1200;blur();}});
+ floating.addEventListener('click',()=>{
+   if(!native?.isConnected)locate();
+   if(!native)return;
+   if(suppress){guardUntil=performance.now()+1200;blur();}
+   native.click();
+   if(suppress){for(const delay of [0,100,350])setTimeout(blur,delay);}
+ });
+ document.addEventListener('pointerdown',e=>{if(isEditor(e.target))guardUntil=0;},true);
+ window.addEventListener('resize',locate,{passive:true});
+ window.addEventListener('scroll',locate,{passive:true});
+ // Low-frequency polling avoids observing every streamed message mutation.
+ setInterval(()=>{if(!document.hidden)locate();},1200);
+ locate();
+ GM_registerMenuCommand('Change floating microphone size',()=>{const v=prompt('Diameter (44–120 px)',String(size));if(v===null)return;const n=Number(v);if(n>=44&&n<=120){size=Math.round(n);GM_setValue('size',size);locate();}});
+ GM_registerMenuCommand('Toggle experimental keyboard suppression',()=>{suppress=!suppress;GM_setValue('suppressKeyboard',suppress);alert('Keyboard suppression '+(suppress?'ON':'OFF'));});
 })();
