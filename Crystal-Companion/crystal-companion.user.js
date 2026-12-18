@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Crystal Research Companion
 // @namespace crystal.local
-// @version 0.17.0
+// @version 0.17.1
 // @match https://chatgpt.com/*
 // @match https://chat.openai.com/*
 // @grant GM_getValue
@@ -14,7 +14,7 @@
 (()=>{'use strict';
 const host=document.createElement('div');host.style.cssText='position:fixed;right:12px;bottom:80px;z-index:2147483647';
 const root=host.attachShadow({mode:'open'});document.body.append(host);
-root.innerHTML='<style>button,textarea,input{font:inherit;color:#eee;background:#202938;border:1px solid #64748b;border-radius:6px;padding:8px}textarea,input{width:100%;box-sizing:border-box}section{background:#10151d;color:#eee;padding:12px;width:min(460px,88vw);max-height:70vh;overflow:auto;font:14px system-ui}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><button id="toggle">Crystal</button><section id="panel" hidden><h2>Crystal · 0.17.0</h2><details open><summary>Automatic research loop</summary><label>Continuation instruction<textarea id="loopPrompt" rows="5"></textarea></label><label>Maximum messages (1–50)<input id="loopLimit" type="number" min="1" max="50"></label><label>Delay (seconds)<input id="loopDelay" type="number" min="3" max="300"></label><button id="loopStart">Start / Resume</button><button id="loopPause">Pause</button><button id="loopReset">Stop / Reset</button><pre id="loopStatus"></pre></details><details><summary>Manual research</summary><p id="guide"></p><button id="receive">Import &amp; Continue</button><button id="advance">Prepare in Chat</button><pre id="notice" role="status"></pre><details id="advanced"><summary>Advanced</summary><label>Mission JSON<textarea id="mission" rows="5"></textarea></label><button id="import">Import and start mission</button><label>Import JSON file<input type="file" id="file" accept=".json,application/json"></label><label>Objective<input id="objective"></label><label>Questions (one per line)<textarea id="questions"></textarea></label><button id="start">Start mission</button><pre id="status"></pre><button id="prepare">Generate / restore prompt</button><textarea id="prompt" rows="8" readonly></textarea><button id="copy">Copy prompt</button><label>AI response<textarea id="response" rows="6"></textarea></label><button id="submit">Submit response</button><pre id="message"></pre><pre id="code"></pre><label>External evidence<textarea id="evidence" rows="5"></textarea></label><button id="template">Evidence template</button><label><input type="checkbox" id="approve" style="width:auto"> Independently verified</label><button id="verify">Import evidence</button></details></details></section>';
+root.innerHTML='<style>button,textarea,input{font:inherit;color:#eee;background:#202938;border:1px solid #64748b;border-radius:6px;padding:8px}textarea,input{width:100%;box-sizing:border-box}section{background:#10151d;color:#eee;padding:12px;width:min(460px,88vw);max-height:70vh;overflow:auto;font:14px system-ui}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><button id="toggle">Crystal</button><section id="panel" hidden><h2>Crystal · 0.17.1</h2><details open><summary>Automatic research loop</summary><label>Continuation instruction<textarea id="loopPrompt" rows="5"></textarea></label><label>Maximum messages (1–50)<input id="loopLimit" type="number" min="1" max="50"></label><label>Delay (seconds)<input id="loopDelay" type="number" min="3" max="300"></label><button id="loopStart">Start / Resume</button><button id="loopPause">Pause</button><button id="loopReset">Stop / Reset</button><pre id="loopStatus"></pre></details><details><summary>Manual research</summary><p id="guide"></p><button id="receive">Import &amp; Continue</button><button id="advance">Prepare in Chat</button><pre id="notice" role="status"></pre><details id="advanced"><summary>Advanced</summary><label>Mission JSON<textarea id="mission" rows="5"></textarea></label><button id="import">Import and start mission</button><label>Import JSON file<input type="file" id="file" accept=".json,application/json"></label><label>Objective<input id="objective"></label><label>Questions (one per line)<textarea id="questions"></textarea></label><button id="start">Start mission</button><pre id="status"></pre><button id="prepare">Generate / restore prompt</button><textarea id="prompt" rows="8" readonly></textarea><button id="copy">Copy prompt</button><label>AI response<textarea id="response" rows="6"></textarea></label><button id="submit">Submit response</button><pre id="message"></pre><pre id="code"></pre><label>External evidence<textarea id="evidence" rows="5"></textarea></label><button id="template">Evidence template</button><label><input type="checkbox" id="approve" style="width:auto"> Independently verified</label><button id="verify">Import evidence</button></details></details></section>';
 const $=id=>root.getElementById(id),key='crystal-companion-0151';let s=GM_getValue(key,null);
 const findEditor=()=>{for(const selector of ['#prompt-textarea','main [contenteditable="true"][role="textbox"]','form [contenteditable="true"]','main textarea','[contenteditable="true"][data-placeholder]']){for(const e of document.querySelectorAll(selector)){if(e.getClientRects().length&&!e.closest('[aria-hidden="true"]')&&!e.disabled)return e}}return null};
 const save=()=>GM_setValue(key,s);
@@ -47,7 +47,16 @@ let active=false,used=0,stage='ready',due=0,expiry=0,baseA=0,baseU=0,quiet=0,con
 const countA=()=>document.querySelectorAll('[data-message-author-role="assistant"]').length;
 const countU=()=>document.querySelectorAll('[data-message-author-role="user"]').length;
 const generating=()=>!!document.querySelector('button[data-testid="stop-button"],button[aria-label="Stop generating"],button[aria-label="Stop streaming"]');
-const sendButton=()=>document.querySelector('button[data-testid="send-button"],button[aria-label="Send prompt"],button[aria-label="Send message"],#composer-submit-button');
+const sendButton=()=>{
+const e=findEditor();if(!e)return null;
+const usable=b=>b&&b.getClientRects().length&&!b.disabled&&b.getAttribute('aria-disabled')!=='true';
+const selector='button[data-testid="send-button"],button[aria-label="Send prompt"],button[aria-label="Send message"],#composer-submit-button,button[aria-label="Send"],button[title="Send"],button[data-testid="composer-send-button"]';
+const scopes=[e.closest('form'),e.closest('[data-testid="composer"]'),e.closest('[data-type="unified-composer"]'),document].filter(Boolean);
+for(const scope of scopes){for(const b of scope.querySelectorAll(selector))if(usable(b)&&!(/stop|voice|microphone/i.test((b.getAttribute('aria-label')||'')+' '+(b.getAttribute('data-testid')||''))))return b}
+for(const scope of scopes.slice(0,-1)){for(const b of scope.querySelectorAll('button,[role="button"]')){const label=[b.getAttribute('aria-label'),b.getAttribute('title'),b.getAttribute('data-testid'),b.textContent].filter(Boolean).join(' ').trim();if(usable(b)&&/^(send|submit)(\s+(prompt|message|button))?$/i.test(label))return b}}
+const form=e.closest('form');if(form){const buttons=[...form.querySelectorAll('button[type="submit"],input[type="submit"]')].filter(usable);if(buttons.length===1&&!/stop|voice|microphone/i.test(buttons[0].getAttribute('aria-label')||''))return buttons[0]}
+return null;
+};
 const readEditor=e=>(e?.value??e?.textContent??'').trim();
 function loopSettings(){lc={prompt:$('loopPrompt').value.trim(),limit:Math.max(1,Math.min(50,Math.floor(Number($('loopLimit').value)||50))),delay:Math.max(3,Math.min(300,Number($('loopDelay').value)||5))};GM_setValue(loopKey,lc)}
 $('loopPrompt').value=lc.prompt;$('loopLimit').value=lc.limit;$('loopDelay').value=lc.delay;
@@ -73,7 +82,7 @@ if(!lc.prompt)return halt('Continuation instruction empty');
 prepared=lc.prompt;preparedEditor=e;e.focus();
 if(e instanceof HTMLTextAreaElement){Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,prepared);e.dispatchEvent(new Event('input',{bubbles:true}))}else document.execCommand('insertText',false,prepared);
 if(readEditor(e)!==prepared)return halt('Insertion could not be verified. Inspect draft.');
-stage='prepared';expiry=Date.now()+8000;loopStatus('Preparing continuation');
+stage='prepared';expiry=Date.now()+20000;loopStatus('Preparing continuation');
 }
 setInterval(()=>{try{loopTick()}catch(e){halt('Error: '+e.message)}},750);
 loopStatus('Stopped');
