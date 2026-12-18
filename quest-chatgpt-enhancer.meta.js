@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Quest ChatGPT Enhancer
 // @namespace    https://github.com/bbwilliamfox-pixel/GOT-EXTENSION
-// @version      0.6.2
+// @version      0.6.3
 // @description  Larger ChatGPT dictation control and optional experimental keyboard-focus prevention for Quest Firefox.
 // @author       GOT-EXTENSION
 // @match        https://chatgpt.com/*
