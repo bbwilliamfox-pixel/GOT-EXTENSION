@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Quest ChatGPT Enhancer
 // @namespace    https://github.com/bbwilliamfox-pixel/GOT-EXTENSION
-// @version      0.4.2
+// @version      0.5.0
 // @description  Larger ChatGPT dictation control and optional experimental keyboard-focus prevention for Quest Firefox.
 // @author       GOT-EXTENSION
 // @match        https://chatgpt.com/*
@@ -18,7 +18,16 @@
 (() => {
 'use strict';
 if(window.top!==window.self)return;
-const version='0.4.2';
+const version='0.5.0';
+const bootstrap='1.0.0';
+const base='https://raw.githubusercontent.com/bbwilliamfox-pixel/GOT-EXTENSION/';
+const safe=GM_getValue('qeSafeMode',false);
+const boot=document.createElement('button');boot.textContent='QE '+version+' · recovery';boot.type='button';boot.style.cssText='position:fixed;top:8px;right:8px;z-index:2147483647;background:Canvas;color:CanvasText;border:1px solid #888;border-radius:8px;padding:6px;font:12px system-ui';document.body.append(boot);
+const recovery=()=>{if(confirm(safe?'Enable enhancer and reload?':'Disable enhancements and reload?')){GM_setValue('qeSafeMode',!safe);location.reload();}};
+boot.onclick=recovery;
+GM_registerMenuCommand('QE recovery / safe mode',recovery);
+if(safe){boot.textContent='QE safe mode · '+version;return;}
+try {
 let size=Math.max(44,Math.min(120,Number(GM_getValue('size',92))||92));
 let suppress=GM_getValue('speechOnly041',true), native=null, guard=0, status='Waiting for detection';
 const id='quest-enhancer-mic';
@@ -30,7 +39,7 @@ b.innerHTML='<svg width="44%" height="44%" viewBox="0 0 24 24" fill="none" strok
 const resize=()=>{b.style.width=size+'px';b.style.height=size+'px';};resize();document.body.append(b);
 function find(){
 return Array.from(document.querySelectorAll('button,[role="button"]')).find(el=>{
-if(el===b||!el.getClientRects().length)return false;
+if(el===b||el===boot||el.id.startsWith('quest-enhancer')||!el.getClientRects().length)return false;
 const label=[el.getAttribute('aria-label'),el.title,el.getAttribute('data-testid'),el.getAttribute('data-state'),el.textContent?.slice(0,80)].filter(Boolean).join(' ');
 return /dictat(e|ion)|voice input|speech.to.text|start dictation|microphone/i.test(label)&&!/voice mode|start voice|end voice|stop voice|audio playback|read aloud/i.test(label);
 })||null;
@@ -56,10 +65,10 @@ GM_registerMenuCommand('Quest Enhancer v'+version+' — diagnostics',diagnostics
 const diag=document.createElement('button');diag.type='button';diag.textContent='QE '+version+' ⚙';diag.style.cssText='position:fixed;left:16px;bottom:76px;z-index:9999;font-size:12px;padding:6px 10px;border:1px solid #888;border-radius:8px;background:Canvas;color:CanvasText';document.body.append(diag);
 const panel=document.createElement('section');panel.hidden=true;panel.style.cssText='position:fixed;left:12px;bottom:110px;width:min(340px,90vw);max-height:65vh;overflow:auto;z-index:10000;padding:18px;border:1px solid #888;border-radius:16px;background:Canvas;color:CanvasText;box-shadow:0 8px 30px #0004;font:14px system-ui';document.body.append(panel);
 const url='https://raw.githubusercontent.com/bbwilliamfox-pixel/GOT-EXTENSION/main/quest-chatgpt-enhancer.user.js';
-let latest='Not checked',side=GM_getValue('side','left'),show=GM_getValue('showNative',false);
+let latest=GM_getValue('qeLatest','Not checked'),side=GM_getValue('side','left'),show=GM_getValue('showNative',false);
 function apply(){b.style.left=side==='left'?'16px':'auto';b.style.right=side==='right'?'16px':'auto';if(show)restore();else if(native)native.classList.add('quest-native-mic-hidden');}
 apply();
-function fullReport(){return report()+'\nLayout: '+layoutStatus+'\nBootstrap: running\nPublished version: '+latest+'\nPosition: '+side+'\nOriginal visible: '+show;}
+function fullReport(){return report()+'\nLayout: '+layoutStatus+'\nBootstrap 1.0.0: running\nPublished version: '+latest+'\nPosition: '+side+'\nOriginal visible: '+show;}
 function render(){panel.replaceChildren();const heading=document.createElement('h2');heading.textContent='Quest Enhancer · '+version;panel.append(heading);
 const pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;font:12px system-ui;line-height:1.6';pre.textContent=fullReport();panel.append(pre);
 function action(label,fn){const x=document.createElement('button');x.type='button';x.textContent=label;x.style.cssText='display:block;width:100%;padding:9px;margin:6px 0;border:1px solid #888;border-radius:8px;text-align:left';x.onclick=fn;panel.append(x);}
@@ -69,7 +78,10 @@ action('Position: '+side,()=>{side=side==='left'?'right':'left';GM_setValue('sid
 toggle('Keyboard suppression (experimental)',suppress,()=>{suppress=!suppress;GM_setValue('speechOnly041',suppress);});
 toggle('Show original microphone',show,()=>{show=!show;GM_setValue('showNative',show);apply();});
 action('Refresh diagnostics',()=>{detect();apply();render();});
-action('Check published version',()=>{latest='Checking…';render();GM_xmlhttpRequest({method:'GET',url:url+'?check='+Date.now(),timeout:10000,onload:r=>{latest=r.status===200?(r.responseText.match(/@version\\s+([^\\s]+)/)||[])[1]||'Unknown':'HTTP '+r.status;render();},onerror:()=>{latest='Network error';render();},ontimeout:()=>{latest='Timed out';render();}});});
+function checkVersion(refresh=false){latest='Checking…';if(refresh)render();GM_xmlhttpRequest({method:'GET',url:url+'?check='+Date.now(),timeout:10000,onload:r=>{const m=r.responseText.match(/^\/\/\s*@version\s+(\d+\.\d+\.\d+)\s*$/m);latest=r.status===200&&m?m[1]:'Version check failed';GM_setValue('qeLatest',latest);GM_setValue('qeLastCheck',Date.now());if(!panel.hidden)render();},onerror:()=>{latest='Network error';if(!panel.hidden)render();},ontimeout:()=>{latest='Timed out';if(!panel.hidden)render();}});}
+action('Check published version',()=>checkVersion(true));
+action('Safe mode / recovery',recovery);
+action('Previous release (0.4.2)',()=>window.open(base+'d41742e576becf8c74486e9ba862aa4fb094d5af/quest-chatgpt-enhancer.user.js','_blank'));
 action('Install published update',()=>{window.open(url+'?install='+Date.now(),'_blank');});
 action('Copy diagnostic report',async()=>{try{await navigator.clipboard.writeText(fullReport());pre.textContent=fullReport()+'\nCopied';}catch{prompt('Copy report',fullReport());}});
 action('Report to ChatGPT',()=>{const e=document.querySelector('#prompt-textarea');if(!e){prompt('Copy report',fullReport());return;}if(e.textContent.trim()||e.value){prompt('Composer already contains text. Copy report',fullReport());return;}e.focus();if(!document.execCommand('insertText',false,fullReport())){prompt('Copy report',fullReport());}panel.hidden=true;});
@@ -90,5 +102,8 @@ if(previousForm!==f){if(previousForm){previousForm.style.removeProperty('max-wid
 const parent=f.parentElement?.getBoundingClientRect();const available=parent?.width||innerWidth;const d=Math.min(size,Math.max(44,(available-180)/2-12));f.style.setProperty('max-width',Math.max(180,Math.min(560,available-2*(d+12)))+'px','important');f.style.setProperty('width',Math.max(180,Math.min(560,available-2*(d+12)))+'px','important');f.style.marginInline='auto';
 const r=f.getBoundingClientRect();const y=Math.max(0,Math.min(innerHeight-d,r.top+(r.height-d)/2));for(const [el,x] of [[b,r.left-d-8],[send,r.right+8]]){el.style.width=d+'px';el.style.height=d+'px';el.style.left=Math.max(0,Math.min(innerWidth-d,x))+'px';el.style.right='auto';el.style.top=y+'px';el.style.bottom='auto';}
 const t=sendNative();send.disabled=!t||t.disabled;send.style.opacity=send.disabled?'.4':'1';if(t)t.style.opacity='0';diag.style.left=Math.max(0,r.left-d-8)+'px';diag.style.top=Math.max(0,y-32)+'px';diag.style.bottom='auto';}
-layout();window.addEventListener('resize',layout);setInterval(layout,750);
+layout();window.addEventListener('resize',layout);setInterval(()=>{try{layout();}catch(e){layoutStatus='Layout error: '+e.message;}},1500);
+boot.hidden=true;
+if(Date.now()-GM_getValue('qeLastCheck',0)>21600000)checkVersion();
+} catch(e){boot.hidden=false;boot.textContent='QE startup failed · recovery';boot.title=String(e);GM_setValue('qeLastError',String(e));}
 })();
