@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Crystal Research Companion
 // @namespace crystal.local
-// @version 0.17.5
+// @version 0.17.6
 // @match https://chatgpt.com/*
 // @match https://chat.openai.com/*
 // @grant GM_getValue
@@ -14,7 +14,7 @@
 (()=>{'use strict';
 const host=document.createElement('div');host.style.cssText='position:fixed;right:12px;bottom:80px;z-index:2147483647';
 const root=host.attachShadow({mode:'open'});document.body.append(host);
-root.innerHTML='<style>button,textarea,input{font:inherit;color:#eee;background:#202938;border:1px solid #64748b;border-radius:6px;padding:8px}textarea,input{width:100%;box-sizing:border-box}section{background:#10151d;color:#eee;padding:12px;width:min(460px,88vw);max-height:70vh;overflow:auto;font:14px system-ui}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><button id="toggle">Crystal</button><section id="panel" hidden><h2>Crystal · 0.17.5</h2><details open><summary>Automatic research loop</summary><label>Continuation instruction<textarea id="loopPrompt" rows="5"></textarea></label><label>Maximum messages (1–50)<input id="loopLimit" type="number" min="1" max="50"></label><label>Delay (seconds)<input id="loopDelay" type="number" min="3" max="300"></label><button id="loopStart">Start / Resume</button><button id="loopPause">Pause</button><button id="loopReset">Stop / Reset</button><pre id="loopStatus"></pre></details><details><summary>Manual research</summary><p id="guide"></p><button id="receive">Import &amp; Continue</button><button id="advance">Prepare in Chat</button><pre id="notice" role="status"></pre><details id="advanced"><summary>Advanced</summary><label>Mission JSON<textarea id="mission" rows="5"></textarea></label><button id="import">Import and start mission</button><label>Import JSON file<input type="file" id="file" accept=".json,application/json"></label><label>Objective<input id="objective"></label><label>Questions (one per line)<textarea id="questions"></textarea></label><button id="start">Start mission</button><pre id="status"></pre><button id="prepare">Generate / restore prompt</button><textarea id="prompt" rows="8" readonly></textarea><button id="copy">Copy prompt</button><label>AI response<textarea id="response" rows="6"></textarea></label><button id="submit">Submit response</button><pre id="message"></pre><pre id="code"></pre><label>External evidence<textarea id="evidence" rows="5"></textarea></label><button id="template">Evidence template</button><label><input type="checkbox" id="approve" style="width:auto"> Independently verified</label><button id="verify">Import evidence</button></details></details></section>';
+root.innerHTML='<style>button,textarea,input{font:inherit;color:#eee;background:#202938;border:1px solid #64748b;border-radius:6px;padding:8px}textarea,input{width:100%;box-sizing:border-box}section{background:#10151d;color:#eee;padding:12px;width:min(460px,88vw);max-height:70vh;overflow:auto;font:14px system-ui}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><button id="toggle">Crystal</button><section id="panel" hidden><h2>Crystal · 0.17.6</h2><details open><summary>Automatic research loop</summary><label>Continuation instruction<textarea id="loopPrompt" rows="5"></textarea></label><label>Maximum messages (1–50)<input id="loopLimit" type="number" min="1" max="50"></label><button id="loopStart">Start / Resume</button><button id="loopPause">Pause</button><button id="loopReset">Stop / Reset</button><pre id="loopStatus"></pre></details><details><summary>Manual research</summary><p id="guide"></p><button id="receive">Import &amp; Continue</button><button id="advance">Prepare in Chat</button><pre id="notice" role="status"></pre><details id="advanced"><summary>Advanced</summary><label>Mission JSON<textarea id="mission" rows="5"></textarea></label><button id="import">Import and start mission</button><label>Import JSON file<input type="file" id="file" accept=".json,application/json"></label><label>Objective<input id="objective"></label><label>Questions (one per line)<textarea id="questions"></textarea></label><button id="start">Start mission</button><pre id="status"></pre><button id="prepare">Generate / restore prompt</button><textarea id="prompt" rows="8" readonly></textarea><button id="copy">Copy prompt</button><label>AI response<textarea id="response" rows="6"></textarea></label><button id="submit">Submit response</button><pre id="message"></pre><pre id="code"></pre><label>External evidence<textarea id="evidence" rows="5"></textarea></label><button id="template">Evidence template</button><label><input type="checkbox" id="approve" style="width:auto"> Independently verified</label><button id="verify">Import evidence</button></details></details></section>';
 const $=id=>root.getElementById(id),key='crystal-companion-0151';let s=GM_getValue(key,null);
 const findEditor=()=>{for(const selector of ['#prompt-textarea','main [contenteditable="true"][role="textbox"]','form [contenteditable="true"]','main textarea','[contenteditable="true"][data-placeholder]']){for(const e of document.querySelectorAll(selector)){if(e.getClientRects().length&&!e.closest('[aria-hidden="true"]')&&!e.disabled)return e}}return null};
 const save=()=>GM_setValue(key,s);
@@ -42,7 +42,7 @@ $('advance').onclick=()=>{try{$('message').textContent='';if(next()==='test'){$(
 $('advanced').addEventListener('click',()=>queueMicrotask(refresh));
 
 const loopKey='crystal-loop-config-v17';
-let lc={prompt:"Execute the next most valuable operation under Crystal's adaptive research protocol. Continue productive research, verify findings, preserve results in authorized repositories and transition to other worthwhile investigations. Identify necessary human intervention. Keep chat concise.",limit:50,delay:5,...GM_getValue(loopKey,{})};
+let lc={prompt:"Execute the next most valuable operation under Crystal's adaptive research protocol. Continue productive research, verify findings, preserve results in authorized repositories and transition to other worthwhile investigations. Identify necessary human intervention. Keep chat concise.",limit:50,...GM_getValue(loopKey,{})};
 let active=false,used=0,stage='ready',due=0,expiry=0,baseA=0,baseU=0,quiet=0,conversation='',prepared='',preparedEditor=null;
 let beforeResponse='',lastSnapshot='',lastChange=0,seenResponse=false;
 const responseSnapshot=()=>{const nodes=document.querySelectorAll('[data-message-author-role="assistant"],main article,[data-testid^="conversation-turn-"]');const last=nodes[nodes.length-1];return nodes.length+':'+(last?.innerText||last?.textContent||'').trim()};
@@ -61,9 +61,9 @@ const form=e.closest('form');if(form){const buttons=[...form.querySelectorAll('b
 return null;
 };
 const readEditor=e=>(e?.value??e?.textContent??'').trim();
-function loopSettings(){lc={prompt:$('loopPrompt').value.trim(),limit:Math.max(1,Math.min(50,Math.floor(Number($('loopLimit').value)||50))),delay:Math.max(3,Math.min(300,Number($('loopDelay').value)||5))};GM_setValue(loopKey,lc)}
-$('loopPrompt').value=lc.prompt;$('loopLimit').value=lc.limit;$('loopDelay').value=lc.delay;
-for(const id of ['loopPrompt','loopLimit','loopDelay']){const e=$(id);e.addEventListener('input',loopSettings);for(const ev of ['keydown','keyup','paste','beforeinput','input'])e.addEventListener(ev,x=>x.stopPropagation())}
+function loopSettings(){lc={prompt:$('loopPrompt').value.trim(),limit:Math.max(1,Math.min(50,Math.floor(Number($('loopLimit').value)||50)))};GM_setValue(loopKey,lc)}
+$('loopPrompt').value=lc.prompt;$('loopLimit').value=lc.limit;
+for(const id of ['loopPrompt','loopLimit']){const e=$(id);e.addEventListener('input',loopSettings);for(const ev of ['keydown','keyup','paste','beforeinput','input'])e.addEventListener(ev,x=>x.stopPropagation())}
 function loopStatus(msg){$('loopStatus').textContent=used+'/'+lc.limit+' | '+msg;$('toggle').textContent=active?'Crystal ▶ '+used+'/'+lc.limit:'Crystal'}
 function halt(msg){active=false;loopStatus(msg)}
 $('loopStart').onclick=()=>{if(active)return;loopSettings();if(!lc.prompt)return halt('Enter continuation instruction');if(used>=lc.limit)return halt('Limit reached. Reset to start again.');conversation=location.pathname;active=true;stage='ready';quiet=0;due=0;loopStatus('Waiting for chat editor')};
@@ -81,23 +81,16 @@ const snapshot=responseSnapshot(),now=Date.now();
 if(snapshot!==lastSnapshot){lastSnapshot=snapshot;lastChange=now;seenResponse=true}
 if(generating()){seenResponse=true;lastChange=now;loopStatus('Generation control detected; waiting');return}
 if(countA()>baseA||responseActions()>baseActions)seenResponse=true;
-if(!seenResponse){
-const e=findEditor();
-const ready=e&&!readEditor(e)&&!generating();
-if(!ready){lastChange=now;loopStatus('Waiting for composer readiness');return}
-if(now-lastChange<lc.delay*1000){loopStatus('Composer ready; fallback verification '+Math.floor((now-lastChange)/1000)+'s / '+lc.delay+'s');return}
-seenResponse=true;loopStatus('Composer readiness fallback');
-}
+if(!seenResponse){loopStatus('Waiting for response evidence');return}
 const e=findEditor();if(!e||readEditor(e)){lastChange=now;return}
-if(now-lastChange<Math.max(8000,lc.delay*1000)){loopStatus('Waiting for response to stabilize');return}
+
 stage='ready';quiet=0;due=now;loopStatus('Response complete');return}
 if(stage==='prepared'){if(generating()||findEditor()!==preparedEditor||readEditor(preparedEditor)!==prepared)return halt('Chat draft changed. Inspect chat.');const b=sendButton();if(!b||b.disabled||b.getAttribute('aria-disabled')==='true'){if(Date.now()>expiry)halt('Send control unavailable. Inspect draft.');return}baseActions=responseActions();baseA=countA();baseU=countU();beforeResponse=responseSnapshot();used++;stage='await';expiry=Date.now()+20000;b.click();loopStatus('Submitted continuation');return}
 if(used>=lc.limit)return halt('Message limit reached');
 if(generating()){quiet=0;due=0;loopStatus('Waiting for current response');return}
 const e=findEditor();if(!e){quiet=0;due=0;loopStatus('Waiting for chat editor (retrying)');return}
 if(readEditor(e))return halt('Existing draft preserved. Send or clear it, then resume.');
-if(++quiet<5)return;
-if(!due){due=Date.now()+lc.delay*1000;return}if(Date.now()<due)return;
+
 if(!lc.prompt)return halt('Continuation instruction empty');
 prepared=lc.prompt;preparedEditor=e;e.focus();
 if(e instanceof HTMLTextAreaElement){Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,prepared);e.dispatchEvent(new Event('input',{bubbles:true}))}else document.execCommand('insertText',false,prepared);
