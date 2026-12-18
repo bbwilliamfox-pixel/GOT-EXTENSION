@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Quest ChatGPT Enhancer Experimental
 // @namespace https://github.com/bbwilliamfox-pixel/GOT-EXTENSION
-// @version 0.8.2
+// @version 0.8.3
 // @match https://chatgpt.com/*
 // @grant GM_getValue
 // @grant GM_setValue
