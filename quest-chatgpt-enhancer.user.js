@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Quest ChatGPT Enhancer
 // @namespace    https://github.com/bbwilliamfox-pixel/GOT-EXTENSION
-// @version      0.7.0
+// @version      0.7.1
 // @description  Larger ChatGPT dictation control and optional experimental keyboard-focus prevention for Quest Firefox.
 // @author       GOT-EXTENSION
 // @match        https://chatgpt.com/*
@@ -18,7 +18,7 @@
 (()=>{
 'use strict';
 if(window.top!==window.self)return;
-const VERSION='0.7.0',BASE='https://raw.githubusercontent.com/bbwilliamfox-pixel/GOT-EXTENSION/main/';
+const VERSION='0.7.1',BASE='https://raw.githubusercontent.com/bbwilliamfox-pixel/GOT-EXTENSION/main/';
 const defaults={revision:0,micSize:92,composerMax:380,gap:8};
 function valid(v){return !!v&&Number.isSafeInteger(v.revision)&&v.revision>=0&&Number.isInteger(v.micSize)&&v.micSize>=44&&v.micSize<=120&&Number.isInteger(v.composerMax)&&v.composerMax>=180&&v.composerMax<=1000&&Number.isInteger(v.gap)&&v.gap>=4&&v.gap<=24;}
 function geometry(r,w,h,size,gap){if(!r||r.width<180||r.height<30||r.top<h*.35||r.bottom>h+2||r.left<0||r.right>w)return null;const d=Math.min(size,r.left-gap,w-r.right-gap);if(d<44)return null;return {d,y:Math.max(r.top,Math.min(h-d,r.top+(r.height-d)/2)),left:r.left-d-gap,right:r.right+gap};}
