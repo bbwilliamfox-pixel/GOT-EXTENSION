@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Quest ChatGPT Enhancer
 // @namespace    https://github.com/bbwilliamfox-pixel/GOT-EXTENSION
-// @version      0.4.1
+// @version      0.4.2
 // @description  Larger ChatGPT dictation control and optional experimental keyboard-focus prevention for Quest Firefox.
 // @author       GOT-EXTENSION
 // @match        https://chatgpt.com/*
@@ -18,7 +18,7 @@
 (() => {
 'use strict';
 if(window.top!==window.self)return;
-const version='0.4.1';
+const version='0.4.2';
 let size=Math.max(44,Math.min(120,Number(GM_getValue('size',92))||92));
 let suppress=GM_getValue('speechOnly041',true), native=null, guard=0, status='Waiting for detection';
 const id='quest-enhancer-mic';
@@ -59,7 +59,7 @@ const url='https://raw.githubusercontent.com/bbwilliamfox-pixel/GOT-EXTENSION/ma
 let latest='Not checked',side=GM_getValue('side','left'),show=GM_getValue('showNative',false);
 function apply(){b.style.left=side==='left'?'16px':'auto';b.style.right=side==='right'?'16px':'auto';if(show)restore();else if(native)native.classList.add('quest-native-mic-hidden');}
 apply();
-function fullReport(){return report()+'\nBootstrap: running\nPublished version: '+latest+'\nPosition: '+side+'\nOriginal visible: '+show;}
+function fullReport(){return report()+'\nLayout: '+layoutStatus+'\nBootstrap: running\nPublished version: '+latest+'\nPosition: '+side+'\nOriginal visible: '+show;}
 function render(){panel.replaceChildren();const heading=document.createElement('h2');heading.textContent='Quest Enhancer · '+version;panel.append(heading);
 const pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;font:12px system-ui;line-height:1.6';pre.textContent=fullReport();panel.append(pre);
 function action(label,fn){const x=document.createElement('button');x.type='button';x.textContent=label;x.style.cssText='display:block;width:100%;padding:9px;margin:6px 0;border:1px solid #888;border-radius:8px;text-align:left';x.onclick=fn;panel.append(x);}
@@ -84,10 +84,10 @@ function sendNative(){return document.querySelector('button[data-testid="send-bu
 send.addEventListener('pointerdown',e=>e.preventDefault());
 send.addEventListener('click',()=>{const t=sendNative();if(t&&!t.disabled)t.click();});
 document.addEventListener('pointerdown',e=>{if(suppress&&e.target instanceof Element&&e.target.closest('#prompt-textarea')){e.preventDefault();blur();}},true);
-let previousForm=null;
-function layout(){const ed=document.querySelector('#prompt-textarea');const f=ed?.closest('form')||ed?.closest('[data-type="unified-composer"]');if(!f)return;
-if(previousForm!==f){if(previousForm)previousForm.style.removeProperty('max-width');previousForm=f;}
-const parent=f.parentElement?.getBoundingClientRect();const available=parent?.width||innerWidth;const d=Math.min(size,Math.max(44,(available-180)/2-12));f.style.maxWidth=Math.max(180,Math.min(560,available-2*(d+12)))+'px';f.style.marginInline='auto';
+let previousForm=null,layoutStatus='Waiting';
+function layout(){const ed=document.querySelector('#prompt-textarea')||document.querySelector('main [contenteditable="true"],main textarea');if(!ed){layoutStatus='Editor missing';return;}if(suppress){ed.setAttribute('inputmode','none');ed.setAttribute('virtualkeyboardpolicy','manual');}else{ed.removeAttribute('inputmode');ed.removeAttribute('virtualkeyboardpolicy');}const f=ed.closest('[data-type="unified-composer"]')||ed.closest('form')||ed.closest('[data-testid="composer"]')||ed.parentElement?.parentElement;if(!f){layoutStatus='Container missing';return;}layoutStatus='Editor '+ed.tagName+'; container '+f.tagName+'; width '+Math.round(f.getBoundingClientRect().width)+'; inputmode '+ed.getAttribute('inputmode');
+if(previousForm!==f){if(previousForm){previousForm.style.removeProperty('max-width');previousForm.style.removeProperty('width');}previousForm=f;}
+const parent=f.parentElement?.getBoundingClientRect();const available=parent?.width||innerWidth;const d=Math.min(size,Math.max(44,(available-180)/2-12));f.style.setProperty('max-width',Math.max(180,Math.min(560,available-2*(d+12)))+'px','important');f.style.setProperty('width',Math.max(180,Math.min(560,available-2*(d+12)))+'px','important');f.style.marginInline='auto';
 const r=f.getBoundingClientRect();const y=Math.max(0,Math.min(innerHeight-d,r.top+(r.height-d)/2));for(const [el,x] of [[b,r.left-d-8],[send,r.right+8]]){el.style.width=d+'px';el.style.height=d+'px';el.style.left=Math.max(0,Math.min(innerWidth-d,x))+'px';el.style.right='auto';el.style.top=y+'px';el.style.bottom='auto';}
 const t=sendNative();send.disabled=!t||t.disabled;send.style.opacity=send.disabled?'.4':'1';if(t)t.style.opacity='0';diag.style.left=Math.max(0,r.left-d-8)+'px';diag.style.top=Math.max(0,y-32)+'px';diag.style.bottom='auto';}
 layout();window.addEventListener('resize',layout);setInterval(layout,750);
