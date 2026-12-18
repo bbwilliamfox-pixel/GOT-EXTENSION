@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Quest ChatGPT Enhancer
 // @namespace    https://github.com/bbwilliamfox-pixel/GOT-EXTENSION
-// @version      0.6.3
+// @version      0.6.4
 // @description  Larger ChatGPT dictation control and optional experimental keyboard-focus prevention for Quest Firefox.
 // @author       GOT-EXTENSION
 // @match        https://chatgpt.com/*
@@ -18,7 +18,7 @@
 (() => {
 'use strict';
 if(window.top!==window.self)return;
-const version='0.6.3';
+const version='0.6.4';
 const bootstrap='1.1.0';
 const base='https://raw.githubusercontent.com/bbwilliamfox-pixel/GOT-EXTENSION/';
 const safe=GM_getValue('qeSafeMode',false)||GM_getValue('loader:safe',false);
@@ -62,8 +62,8 @@ function report(){return ['Quest Enhancer '+version,'Floating button: '+(b.isCon
 function diagnostics(){prompt('Copy this diagnostic report to ChatGPT',report());}
 GM_registerMenuCommand('Quest Enhancer v'+version+' — diagnostics',diagnostics);
 
-const diag=document.createElement('button');diag.type='button';diag.textContent='⚙ QE';diag.style.cssText='position:fixed;right:12px;top:12px;z-index:10001;font-size:12px;padding:6px 10px;border:1px solid #888;border-radius:8px;background:Canvas;color:CanvasText';document.body.append(diag);
-const panel=document.createElement('section');panel.hidden=true;panel.style.cssText='position:fixed;right:12px;top:48px;width:min(340px,90vw);max-height:65vh;overflow:auto;z-index:10000;padding:18px;border:1px solid #888;border-radius:16px;background:Canvas;color:CanvasText;box-shadow:0 8px 30px #0004;font:14px system-ui';document.body.append(panel);
+const diag=document.createElement('button');diag.type='button';diag.textContent='⚙ QE';diag.style.cssText='position:fixed;right:12px;top:48px;z-index:2147483647;font-size:12px;padding:6px 10px;border:1px solid #888;border-radius:8px;background:Canvas;color:CanvasText';document.body.append(diag);
+const panel=document.createElement('section');panel.hidden=true;panel.style.cssText='position:fixed;right:12px;top:88px;width:min(340px,90vw);max-height:65vh;overflow:auto;z-index:2147483647;padding:18px;border:1px solid #888;border-radius:16px;background:Canvas;color:CanvasText;box-shadow:0 8px 30px #0004;font:14px system-ui';document.body.append(panel);
 const url='https://raw.githubusercontent.com/bbwilliamfox-pixel/GOT-EXTENSION/main/quest-chatgpt-enhancer.user.js';
 let latest=GM_getValue('qeLatest','Not checked'),side=GM_getValue('side','left'),show=GM_getValue('showNative',false);
 function apply(){b.style.left=side==='left'?'16px':'auto';b.style.right=side==='right'?'16px':'auto';if(show)restore();else if(native)native.classList.add('quest-native-mic-hidden');}
@@ -95,9 +95,9 @@ GM_registerMenuCommand('Change microphone size',()=>{const v=prompt('Diameter (4
 GM_registerMenuCommand('Toggle experimental keyboard suppression',()=>{suppress=!suppress;GM_setValue('speechOnly041',suppress);alert('Keyboard suppression '+(suppress?'ON':'OFF'));});
 
 const send=document.createElement('button');send.type='button';send.setAttribute('aria-label','Quest send message');send.innerHTML='<svg width="44%" height="44%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21V3M4 11l8-8 8 8"/></svg>';send.style.cssText='position:fixed;z-index:9999;border:1px solid #888;border-radius:50%;background:Canvas;color:CanvasText;display:grid;place-items:center;touch-action:manipulation';document.body.append(send);
-function sendNative(){const ed=document.querySelector('#prompt-textarea');const f=ed?.closest('form')||ed?.closest('[data-type="unified-composer"]');const candidates=Array.from((f||document).querySelectorAll('button')).filter(t=>t!==send&&t!==b&&t.getClientRects().length);return candidates.find(t=>/^(send-button|composer-send-button)$/.test(t.getAttribute('data-testid')||''))||candidates.find(t=>/^send(?: prompt| message)?$/i.test((t.getAttribute('aria-label')||t.title||'').trim()))||candidates.find(t=>t.type==='submit'&&!/stop|voice|dictat/i.test(t.getAttribute('aria-label')||''))||null;}
+function sendNative(){const direct=document.querySelector('#composer-submit-button,button[data-testid="send-button"],button[data-testid="composer-send-button"]');if(direct&&direct.getClientRects().length&&!/stop|voice|dictat/i.test(direct.getAttribute('aria-label')||''))return direct;const ed=document.querySelector('#prompt-textarea');const f=ed?.closest('form')||ed?.closest('[data-type="unified-composer"]');const candidates=Array.from(document.querySelectorAll('button')).filter(t=>t!==send&&t!==b&&t.getClientRects().length);return candidates.find(t=>/^(send-button|composer-send-button)$/.test(t.getAttribute('data-testid')||''))||candidates.find(t=>/^send(?: prompt| message)?$/i.test((t.getAttribute('aria-label')||t.title||'').trim()))||candidates.find(t=>f?.contains(t)&&t.type==='submit'&&!/stop|voice|dictat/i.test(t.getAttribute('aria-label')||''))||null;}
 send.addEventListener('pointerdown',e=>e.preventDefault());
-send.addEventListener('click',()=>{const t=sendNative();if(t&&!t.disabled&&t.getAttribute('aria-disabled')!=='true'){t.click();sendStatus='Native send clicked';}else{sendStatus='Native send unavailable';alert('Send unavailable. Use the original send button.');}});
+send.addEventListener('click',()=>{const t=sendNative();if(t&&!t.disabled&&t.getAttribute('aria-disabled')!=='true'){t.click();sendStatus='Native send clicked';}else{sendStatus='Native send unavailable';send.title='Use original send button';}});
 document.addEventListener('pointerdown',e=>{if(suppress&&e.target instanceof Element&&e.target.closest('#prompt-textarea')){e.preventDefault();blur();}},true);
 let previousForm=null,layoutStatus='Waiting',sendStatus='Waiting';
 let configStatus='Checking', configRevision=0, composerMax=560, buttonGap=8;
@@ -115,6 +115,6 @@ const t=sendNative();send.disabled=false;send.style.opacity=(!t||t.disabled||t.g
 layout();window.addEventListener('resize',layout);setInterval(()=>{try{layout();}catch(e){layoutStatus='Layout error: '+e.message;}},1500);
 boot.hidden=true;
 fetchConfig();
-if(Date.now()-GM_getValue('qeLastCheck',0)>21600000)checkVersion();
+
 } catch(e){boot.hidden=false;boot.textContent='QE startup failed · recovery';boot.title=String(e);GM_setValue('qeLastError',String(e));}
 })();
