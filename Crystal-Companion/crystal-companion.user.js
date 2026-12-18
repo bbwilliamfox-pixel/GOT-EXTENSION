@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Crystal Research Companion
 // @namespace crystal.local
-// @version 0.17.2
+// @version 0.17.3
 // @match https://chatgpt.com/*
 // @match https://chat.openai.com/*
 // @grant GM_getValue
@@ -14,7 +14,7 @@
 (()=>{'use strict';
 const host=document.createElement('div');host.style.cssText='position:fixed;right:12px;bottom:80px;z-index:2147483647';
 const root=host.attachShadow({mode:'open'});document.body.append(host);
-root.innerHTML='<style>button,textarea,input{font:inherit;color:#eee;background:#202938;border:1px solid #64748b;border-radius:6px;padding:8px}textarea,input{width:100%;box-sizing:border-box}section{background:#10151d;color:#eee;padding:12px;width:min(460px,88vw);max-height:70vh;overflow:auto;font:14px system-ui}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><button id="toggle">Crystal</button><section id="panel" hidden><h2>Crystal · 0.17.2</h2><details open><summary>Automatic research loop</summary><label>Continuation instruction<textarea id="loopPrompt" rows="5"></textarea></label><label>Maximum messages (1–50)<input id="loopLimit" type="number" min="1" max="50"></label><label>Delay (seconds)<input id="loopDelay" type="number" min="3" max="300"></label><button id="loopStart">Start / Resume</button><button id="loopPause">Pause</button><button id="loopReset">Stop / Reset</button><pre id="loopStatus"></pre></details><details><summary>Manual research</summary><p id="guide"></p><button id="receive">Import &amp; Continue</button><button id="advance">Prepare in Chat</button><pre id="notice" role="status"></pre><details id="advanced"><summary>Advanced</summary><label>Mission JSON<textarea id="mission" rows="5"></textarea></label><button id="import">Import and start mission</button><label>Import JSON file<input type="file" id="file" accept=".json,application/json"></label><label>Objective<input id="objective"></label><label>Questions (one per line)<textarea id="questions"></textarea></label><button id="start">Start mission</button><pre id="status"></pre><button id="prepare">Generate / restore prompt</button><textarea id="prompt" rows="8" readonly></textarea><button id="copy">Copy prompt</button><label>AI response<textarea id="response" rows="6"></textarea></label><button id="submit">Submit response</button><pre id="message"></pre><pre id="code"></pre><label>External evidence<textarea id="evidence" rows="5"></textarea></label><button id="template">Evidence template</button><label><input type="checkbox" id="approve" style="width:auto"> Independently verified</label><button id="verify">Import evidence</button></details></details></section>';
+root.innerHTML='<style>button,textarea,input{font:inherit;color:#eee;background:#202938;border:1px solid #64748b;border-radius:6px;padding:8px}textarea,input{width:100%;box-sizing:border-box}section{background:#10151d;color:#eee;padding:12px;width:min(460px,88vw);max-height:70vh;overflow:auto;font:14px system-ui}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><button id="toggle">Crystal</button><section id="panel" hidden><h2>Crystal · 0.17.3</h2><details open><summary>Automatic research loop</summary><label>Continuation instruction<textarea id="loopPrompt" rows="5"></textarea></label><label>Maximum messages (1–50)<input id="loopLimit" type="number" min="1" max="50"></label><label>Delay (seconds)<input id="loopDelay" type="number" min="3" max="300"></label><button id="loopStart">Start / Resume</button><button id="loopPause">Pause</button><button id="loopReset">Stop / Reset</button><pre id="loopStatus"></pre></details><details><summary>Manual research</summary><p id="guide"></p><button id="receive">Import &amp; Continue</button><button id="advance">Prepare in Chat</button><pre id="notice" role="status"></pre><details id="advanced"><summary>Advanced</summary><label>Mission JSON<textarea id="mission" rows="5"></textarea></label><button id="import">Import and start mission</button><label>Import JSON file<input type="file" id="file" accept=".json,application/json"></label><label>Objective<input id="objective"></label><label>Questions (one per line)<textarea id="questions"></textarea></label><button id="start">Start mission</button><pre id="status"></pre><button id="prepare">Generate / restore prompt</button><textarea id="prompt" rows="8" readonly></textarea><button id="copy">Copy prompt</button><label>AI response<textarea id="response" rows="6"></textarea></label><button id="submit">Submit response</button><pre id="message"></pre><pre id="code"></pre><label>External evidence<textarea id="evidence" rows="5"></textarea></label><button id="template">Evidence template</button><label><input type="checkbox" id="approve" style="width:auto"> Independently verified</label><button id="verify">Import evidence</button></details></details></section>';
 const $=id=>root.getElementById(id),key='crystal-companion-0151';let s=GM_getValue(key,null);
 const findEditor=()=>{for(const selector of ['#prompt-textarea','main [contenteditable="true"][role="textbox"]','form [contenteditable="true"]','main textarea','[contenteditable="true"][data-placeholder]']){for(const e of document.querySelectorAll(selector)){if(e.getClientRects().length&&!e.closest('[aria-hidden="true"]')&&!e.disabled)return e}}return null};
 const save=()=>GM_setValue(key,s);
@@ -80,7 +80,13 @@ const snapshot=responseSnapshot(),now=Date.now();
 if(snapshot!==lastSnapshot){lastSnapshot=snapshot;lastChange=now;seenResponse=true}
 if(generating()){seenResponse=true;lastChange=now;return}
 if(countA()>baseA)seenResponse=true;
-if(!seenResponse){loopStatus('Waiting for response activity');return}
+if(!seenResponse){
+const e=findEditor();
+const ready=e&&!readEditor(e)&&!generating();
+if(!ready){lastChange=now;loopStatus('Waiting for composer readiness');return}
+if(now-lastChange<Math.max(30000,lc.delay*1000)){loopStatus('Composer ready; fallback verification '+Math.floor((now-lastChange)/1000)+'s / '+Math.max(30,lc.delay)+'s');return}
+seenResponse=true;loopStatus('Composer readiness fallback');
+}
 const e=findEditor();if(!e||readEditor(e)){lastChange=now;return}
 if(now-lastChange<Math.max(8000,lc.delay*1000)){loopStatus('Waiting for response to stabilize');return}
 stage='ready';quiet=0;due=now;loopStatus('Response complete');return}
