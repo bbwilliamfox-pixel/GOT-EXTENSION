@@ -1,0 +1,2 @@
+# Phase V
+Native send prototype: exact semantic labels, unique enabled target, original event handling, immediate geometry rollback. Conservative 56px size retained for experiments; final size not decided. Combined fixture tests native form submission exactly once and restoration. Stop, voice, transcription and disabled controls must remain untouched. No production deployment. Syntax checks only; browser execution, asynchronous layout and Quest behavior unverified. Combined rollback against original editor width and lifecycle integration remain pending.
