@@ -1,0 +1,2 @@
+# Consolidation
+Integrated runtime replaces duplicated mic/send detection with shared baseline, transaction rollback, optional keyboard hint, resize and control replacement observation, idempotent start/stop and privacy-limited report. Lab only; no settings UI yet (runtime API only), no persistent preferences, no external positioning. Existing standalone modules retained as research history. Tests written, browser execution not verified. Observer does not yet cover all CSS-only layout changes. Stable main unchanged.
