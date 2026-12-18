@@ -1,0 +1,2 @@
+# Engineering rules
+Preserve native send, microphone and keyboard. Never suppress focus without explicit user approval. Hide shortcuts when native targets or valid lower-screen geometry are missing. Keep settings independent. Validate remote JSON, never execute remote code. Test syntax, invalid config and offscreen geometry before release; device runtime remains a separate gate. Publish immutable commit links. Record failures and avoid claiming syntax checks establish runtime correctness.
