@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Crystal Research Companion
 // @namespace crystal.local
-// @version 0.17.3
+// @version 0.17.4
 // @match https://chatgpt.com/*
 // @match https://chat.openai.com/*
 // @grant GM_getValue
@@ -14,7 +14,7 @@
 (()=>{'use strict';
 const host=document.createElement('div');host.style.cssText='position:fixed;right:12px;bottom:80px;z-index:2147483647';
 const root=host.attachShadow({mode:'open'});document.body.append(host);
-root.innerHTML='<style>button,textarea,input{font:inherit;color:#eee;background:#202938;border:1px solid #64748b;border-radius:6px;padding:8px}textarea,input{width:100%;box-sizing:border-box}section{background:#10151d;color:#eee;padding:12px;width:min(460px,88vw);max-height:70vh;overflow:auto;font:14px system-ui}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><button id="toggle">Crystal</button><section id="panel" hidden><h2>Crystal · 0.17.3</h2><details open><summary>Automatic research loop</summary><label>Continuation instruction<textarea id="loopPrompt" rows="5"></textarea></label><label>Maximum messages (1–50)<input id="loopLimit" type="number" min="1" max="50"></label><label>Delay (seconds)<input id="loopDelay" type="number" min="3" max="300"></label><button id="loopStart">Start / Resume</button><button id="loopPause">Pause</button><button id="loopReset">Stop / Reset</button><pre id="loopStatus"></pre></details><details><summary>Manual research</summary><p id="guide"></p><button id="receive">Import &amp; Continue</button><button id="advance">Prepare in Chat</button><pre id="notice" role="status"></pre><details id="advanced"><summary>Advanced</summary><label>Mission JSON<textarea id="mission" rows="5"></textarea></label><button id="import">Import and start mission</button><label>Import JSON file<input type="file" id="file" accept=".json,application/json"></label><label>Objective<input id="objective"></label><label>Questions (one per line)<textarea id="questions"></textarea></label><button id="start">Start mission</button><pre id="status"></pre><button id="prepare">Generate / restore prompt</button><textarea id="prompt" rows="8" readonly></textarea><button id="copy">Copy prompt</button><label>AI response<textarea id="response" rows="6"></textarea></label><button id="submit">Submit response</button><pre id="message"></pre><pre id="code"></pre><label>External evidence<textarea id="evidence" rows="5"></textarea></label><button id="template">Evidence template</button><label><input type="checkbox" id="approve" style="width:auto"> Independently verified</label><button id="verify">Import evidence</button></details></details></section>';
+root.innerHTML='<style>button,textarea,input{font:inherit;color:#eee;background:#202938;border:1px solid #64748b;border-radius:6px;padding:8px}textarea,input{width:100%;box-sizing:border-box}section{background:#10151d;color:#eee;padding:12px;width:min(460px,88vw);max-height:70vh;overflow:auto;font:14px system-ui}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><button id="toggle">Crystal</button><section id="panel" hidden><h2>Crystal · 0.17.4</h2><details open><summary>Automatic research loop</summary><label>Continuation instruction<textarea id="loopPrompt" rows="5"></textarea></label><label>Maximum messages (1–50)<input id="loopLimit" type="number" min="1" max="50"></label><label>Delay (seconds)<input id="loopDelay" type="number" min="3" max="300"></label><button id="loopStart">Start / Resume</button><button id="loopPause">Pause</button><button id="loopReset">Stop / Reset</button><pre id="loopStatus"></pre></details><details><summary>Manual research</summary><p id="guide"></p><button id="receive">Import &amp; Continue</button><button id="advance">Prepare in Chat</button><pre id="notice" role="status"></pre><details id="advanced"><summary>Advanced</summary><label>Mission JSON<textarea id="mission" rows="5"></textarea></label><button id="import">Import and start mission</button><label>Import JSON file<input type="file" id="file" accept=".json,application/json"></label><label>Objective<input id="objective"></label><label>Questions (one per line)<textarea id="questions"></textarea></label><button id="start">Start mission</button><pre id="status"></pre><button id="prepare">Generate / restore prompt</button><textarea id="prompt" rows="8" readonly></textarea><button id="copy">Copy prompt</button><label>AI response<textarea id="response" rows="6"></textarea></label><button id="submit">Submit response</button><pre id="message"></pre><pre id="code"></pre><label>External evidence<textarea id="evidence" rows="5"></textarea></label><button id="template">Evidence template</button><label><input type="checkbox" id="approve" style="width:auto"> Independently verified</label><button id="verify">Import evidence</button></details></details></section>';
 const $=id=>root.getElementById(id),key='crystal-companion-0151';let s=GM_getValue(key,null);
 const findEditor=()=>{for(const selector of ['#prompt-textarea','main [contenteditable="true"][role="textbox"]','form [contenteditable="true"]','main textarea','[contenteditable="true"][data-placeholder]']){for(const e of document.querySelectorAll(selector)){if(e.getClientRects().length&&!e.closest('[aria-hidden="true"]')&&!e.disabled)return e}}return null};
 const save=()=>GM_setValue(key,s);
@@ -48,7 +48,8 @@ let beforeResponse='',lastSnapshot='',lastChange=0,seenResponse=false;
 const responseSnapshot=()=>{const nodes=document.querySelectorAll('[data-message-author-role="assistant"],main article,[data-testid^="conversation-turn-"]');const last=nodes[nodes.length-1];return nodes.length+':'+(last?.innerText||last?.textContent||'').trim()};
 const countA=()=>document.querySelectorAll('[data-message-author-role="assistant"]').length;
 const countU=()=>document.querySelectorAll('[data-message-author-role="user"]').length;
-const generating=()=>!!document.querySelector('button[data-testid="stop-button"],button[aria-label="Stop generating"],button[aria-label="Stop streaming"]');
+const generating=()=>[...document.querySelectorAll('button,[role="button"]')].some(b=>b.getClientRects().length&&(/^(stop-button|stop generating|stop streaming|stop response|stop generating response)$/i.test(b.getAttribute('data-testid')||'')||/^(stop generating|stop streaming|stop response|stop generating response|stop)$/i.test(b.getAttribute('aria-label')||b.getAttribute('title')||'')));
+const responseActions=()=>document.querySelectorAll('button[data-testid="copy-turn-action-button"],button[data-testid="good-response-turn-action-button"],button[data-testid="bad-response-turn-action-button"],button[aria-label="Copy response"]').length;let baseActions=0;
 const sendButton=()=>{
 const e=findEditor();if(!e)return null;
 const usable=b=>b&&b.getClientRects().length&&!b.disabled&&b.getAttribute('aria-disabled')!=='true';
@@ -78,8 +79,8 @@ if(stage==='response'){
 if(Date.now()>expiry)return halt('Response timeout. Inspect chat.');
 const snapshot=responseSnapshot(),now=Date.now();
 if(snapshot!==lastSnapshot){lastSnapshot=snapshot;lastChange=now;seenResponse=true}
-if(generating()){seenResponse=true;lastChange=now;return}
-if(countA()>baseA)seenResponse=true;
+if(generating()){seenResponse=true;lastChange=now;loopStatus('Generation control detected; waiting');return}
+if(countA()>baseA||responseActions()>baseActions)seenResponse=true;
 if(!seenResponse){
 const e=findEditor();
 const ready=e&&!readEditor(e)&&!generating();
@@ -90,7 +91,7 @@ seenResponse=true;loopStatus('Composer readiness fallback');
 const e=findEditor();if(!e||readEditor(e)){lastChange=now;return}
 if(now-lastChange<Math.max(8000,lc.delay*1000)){loopStatus('Waiting for response to stabilize');return}
 stage='ready';quiet=0;due=now;loopStatus('Response complete');return}
-if(stage==='prepared'){if(generating()||findEditor()!==preparedEditor||readEditor(preparedEditor)!==prepared)return halt('Chat draft changed. Inspect chat.');const b=sendButton();if(!b||b.disabled||b.getAttribute('aria-disabled')==='true'){if(Date.now()>expiry)halt('Send control unavailable. Inspect draft.');return}baseA=countA();baseU=countU();beforeResponse=responseSnapshot();used++;stage='await';expiry=Date.now()+20000;b.click();loopStatus('Submitted continuation');return}
+if(stage==='prepared'){if(generating()||findEditor()!==preparedEditor||readEditor(preparedEditor)!==prepared)return halt('Chat draft changed. Inspect chat.');const b=sendButton();if(!b||b.disabled||b.getAttribute('aria-disabled')==='true'){if(Date.now()>expiry)halt('Send control unavailable. Inspect draft.');return}baseActions=responseActions();baseA=countA();baseU=countU();beforeResponse=responseSnapshot();used++;stage='await';expiry=Date.now()+20000;b.click();loopStatus('Submitted continuation');return}
 if(used>=lc.limit)return halt('Message limit reached');
 if(generating()){quiet=0;due=0;loopStatus('Waiting for current response');return}
 const e=findEditor();if(!e){quiet=0;due=0;loopStatus('Waiting for chat editor (retrying)');return}
