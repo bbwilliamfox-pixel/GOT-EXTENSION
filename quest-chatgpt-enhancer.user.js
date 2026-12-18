@@ -1,10 +1,11 @@
 // ==UserScript==
 // @name         Quest ChatGPT Enhancer
 // @namespace    https://github.com/bbwilliamfox-pixel/GOT-EXTENSION
-// @version      0.6.1
+// @version      0.6.2
 // @description  Larger ChatGPT dictation control and optional experimental keyboard-focus prevention for Quest Firefox.
 // @author       GOT-EXTENSION
 // @match        https://chatgpt.com/*
+// @inject-into content
 // @run-at       document-idle
 // @grant        GM_registerMenuCommand
 // @grant        GM_getValue
@@ -17,7 +18,7 @@
 (() => {
 'use strict';
 if(window.top!==window.self)return;
-const version='0.6.1';
+const version='0.6.2';
 const bootstrap='1.1.0';
 const base='https://raw.githubusercontent.com/bbwilliamfox-pixel/GOT-EXTENSION/';
 const safe=GM_getValue('qeSafeMode',false)||GM_getValue('loader:safe',false);
@@ -67,7 +68,7 @@ const url='https://raw.githubusercontent.com/bbwilliamfox-pixel/GOT-EXTENSION/ma
 let latest=GM_getValue('qeLatest','Not checked'),side=GM_getValue('side','left'),show=GM_getValue('showNative',false);
 function apply(){b.style.left=side==='left'?'16px':'auto';b.style.right=side==='right'?'16px':'auto';if(show)restore();else if(native)native.classList.add('quest-native-mic-hidden');}
 apply();
-function fullReport(){return report()+'\nLayout: '+layoutStatus+'\nBootstrap 1.1.0: running; native userscript execution\nPublished version: '+latest+'\nPosition: '+side+'\nOriginal visible: '+show;}
+function fullReport(){return report()+'\nRemote config: '+configRevision+' ('+configStatus+')\nLayout: '+layoutStatus+'\nBootstrap 1.1.0: running; native userscript execution\nPublished version: '+latest+'\nPosition: '+side+'\nOriginal visible: '+show;}
 function render(){panel.replaceChildren();const heading=document.createElement('h2');heading.textContent='Quest Enhancer · '+version;panel.append(heading);
 const pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;font:12px system-ui;line-height:1.6';pre.textContent=fullReport();panel.append(pre);
 function action(label,fn){const x=document.createElement('button');x.type='button';x.textContent=label;x.style.cssText='display:block;width:100%;padding:9px;margin:6px 0;border:1px solid #888;border-radius:8px;text-align:left';x.onclick=fn;panel.append(x);}
@@ -79,6 +80,8 @@ toggle('Show original microphone',show,()=>{show=!show;GM_setValue('showNative',
 action('Refresh diagnostics',()=>{detect();apply();render();});
 function checkVersion(refresh=false){latest='Checking…';if(refresh)render();GM_xmlhttpRequest({method:'GET',url:url+'?check='+Date.now(),timeout:10000,onload:r=>{const m=r.responseText.match(/^\/\/\s*@version\s+(\d+\.\d+\.\d+)\s*$/m);latest=r.status===200&&m?m[1]:'Version check failed';GM_setValue('qeLatest',latest);GM_setValue('qeLastCheck',Date.now());if(!panel.hidden)render();},onerror:()=>{latest='Network error';if(!panel.hidden)render();},ontimeout:()=>{latest='Timed out';if(!panel.hidden)render();}});}
 action('Check published version',()=>checkVersion(true));
+action('Check remote configuration',fetchConfig);
+action('Remote size and keyboard: '+(GM_getValue('qeRemoteEnabled',true)?'ON':'OFF'),()=>{GM_setValue('qeRemoteEnabled',!GM_getValue('qeRemoteEnabled',true));location.reload();});
 action('Safe mode / recovery',recovery);
 action('Previous release (0.4.2)',()=>window.open(base+'d41742e576becf8c74486e9ba862aa4fb094d5af/quest-chatgpt-enhancer.user.js','_blank'));
 action('Install published update',()=>{window.open(url+'?install='+Date.now(),'_blank');});
@@ -96,13 +99,21 @@ send.addEventListener('pointerdown',e=>e.preventDefault());
 send.addEventListener('click',()=>{const t=sendNative();if(t&&!t.disabled)t.click();});
 document.addEventListener('pointerdown',e=>{if(suppress&&e.target instanceof Element&&e.target.closest('#prompt-textarea')){e.preventDefault();blur();}},true);
 let previousForm=null,layoutStatus='Waiting';
+let configStatus='Checking', configRevision=0, composerMax=560, buttonGap=8;
+function validConfig(v){return v&&Number.isSafeInteger(v.revision)&&v.revision>0&&Number.isInteger(v.micSize)&&v.micSize>=44&&v.micSize<=120&&Number.isInteger(v.composerMax)&&v.composerMax>=180&&v.composerMax<=1000&&Number.isInteger(v.gap)&&v.gap>=4&&v.gap<=24&&typeof v.keyboardSuppression==='boolean';}
+function useConfig(v){if(!validConfig(v))return false;configRevision=v.revision;composerMax=v.composerMax;buttonGap=v.gap;if(GM_getValue('qeRemoteEnabled',true)){size=v.micSize;suppress=v.keyboardSuppression;resize();}return true;}
+const cached=GM_getValue('qeRemoteConfig',null);if(useConfig(cached))configStatus='Cached';
+function fetchConfig(){GM_xmlhttpRequest({method:'GET',url:base+'main/enhancer-config.json?check='+Date.now(),timeout:5000,onload:r=>{try{if(r.status!==200)throw Error('HTTP '+r.status);const v=JSON.parse(r.responseText);if(!validConfig(v)||v.revision<configRevision)throw Error('Invalid or older config');useConfig(v);GM_setValue('qeRemoteConfig',v);configStatus='Live';layout();}catch(e){configStatus='Cached/default: '+e.message;}if(!panel.hidden)render();},onerror:()=>{configStatus='Offline; cached/default';if(!panel.hidden)render();},ontimeout:()=>{configStatus='Timeout; cached/default';if(!panel.hidden)render();}});}
+GM_registerMenuCommand('Check remote configuration',fetchConfig);
+
 function layout(){const ed=document.querySelector('#prompt-textarea')||document.querySelector('main [contenteditable="true"],main textarea');if(!ed){layoutStatus='Editor missing';return;}if(suppress){ed.setAttribute('inputmode','none');ed.setAttribute('virtualkeyboardpolicy','manual');}else{ed.removeAttribute('inputmode');ed.removeAttribute('virtualkeyboardpolicy');}const f=ed.closest('[data-type="unified-composer"]')||ed.closest('form')||ed.closest('[data-testid="composer"]')||ed.parentElement?.parentElement;if(!f){layoutStatus='Container missing';return;}layoutStatus='Editor '+ed.tagName+'; container '+f.tagName+'; width '+Math.round(f.getBoundingClientRect().width)+'; inputmode '+ed.getAttribute('inputmode');
 if(previousForm!==f){if(previousForm){previousForm.style.removeProperty('max-width');previousForm.style.removeProperty('width');}previousForm=f;}
-const parent=f.parentElement?.getBoundingClientRect();const available=parent?.width||innerWidth;const d=Math.min(size,Math.max(44,(available-180)/2-12));f.style.setProperty('max-width',Math.max(180,Math.min(560,available-2*(d+12)))+'px','important');f.style.setProperty('width',Math.max(180,Math.min(560,available-2*(d+12)))+'px','important');f.style.marginInline='auto';
-const r=f.getBoundingClientRect();const y=Math.max(0,Math.min(innerHeight-d,r.top+(r.height-d)/2));for(const [el,x] of [[b,r.left-d-8],[send,r.right+8]]){el.style.width=d+'px';el.style.height=d+'px';el.style.left=Math.max(0,Math.min(innerWidth-d,x))+'px';el.style.right='auto';el.style.top=y+'px';el.style.bottom='auto';}
-const t=sendNative();send.disabled=!t||t.disabled;send.style.opacity=send.disabled?'.4':'1';if(t)t.style.opacity='0';diag.style.left=Math.max(0,r.left-d-8)+'px';diag.style.top=Math.max(0,y-32)+'px';diag.style.bottom='auto';}
+const parent=f.parentElement?.getBoundingClientRect();const available=parent?.width||innerWidth;const d=Math.min(size,Math.max(44,(available-180)/2-12));f.style.setProperty('max-width',Math.max(180,Math.min(composerMax,available-2*(d+12)))+'px','important');f.style.setProperty('width',Math.max(180,Math.min(composerMax,available-2*(d+12)))+'px','important');f.style.marginInline='auto';
+const r=f.getBoundingClientRect();const y=Math.max(0,Math.min(innerHeight-d,r.top+(r.height-d)/2));for(const [el,x] of [[b,r.left-d-buttonGap],[send,r.right+buttonGap]]){el.style.width=d+'px';el.style.height=d+'px';el.style.left=Math.max(0,Math.min(innerWidth-d,x))+'px';el.style.right='auto';el.style.top=y+'px';el.style.bottom='auto';}
+const t=sendNative();send.disabled=!t||t.disabled;send.style.opacity=send.disabled?'.4':'1';if(t)t.style.opacity='0';diag.style.left=Math.max(0,r.left-d-buttonGap)+'px';diag.style.top=Math.max(0,y-32)+'px';diag.style.bottom='auto';}
 layout();window.addEventListener('resize',layout);setInterval(()=>{try{layout();}catch(e){layoutStatus='Layout error: '+e.message;}},1500);
 boot.hidden=true;
+fetchConfig();
 if(Date.now()-GM_getValue('qeLastCheck',0)>21600000)checkVersion();
 } catch(e){boot.hidden=false;boot.textContent='QE startup failed · recovery';boot.title=String(e);GM_setValue('qeLastError',String(e));}
 })();
