@@ -1,0 +1,2 @@
+# Autonomous completion policy
+Handle ordinary implementation, testing, repairs, packaging independently. Stop for real Quest testing, material design changes, new permissions, cost or risk. Never promote stable before device acceptance. Baseline run 50270014750: 26 passed. Experimental package defaults off; separate name and URLs; emergency restore command. Disable old script before enabling experimental. No claim of physical compatibility or native update success until observed.
