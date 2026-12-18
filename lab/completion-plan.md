@@ -1,0 +1,2 @@
+# Completion plan
+Verified baseline: GitHub Actions run 50269101072, Firefox 135, 22/22 passed, 8.4s. Ubuntu 24.04 pinned. Next: settings integration, runtime hardening, external layout experiment, isolated userscript packaging, native update test, Quest acceptance, stable promotion. Settings default disabled; only enhancement enabled preference persisted, speech opt-in per page. No stable deployment. Actual Quest and live site remain unverified.
