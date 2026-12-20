@@ -27,3 +27,7 @@ If something breaks, disable the script in Violentmonkey; no browser settings ar
 ## Limitations and privacy
 
 **Not tested on Quest hardware.** ChatGPT interface changes may alter its button labels or focus behavior, requiring a new script version. Keyboard suppression is an unverified experiment and starts OFF to avoid breaking dictation. The script examines button labels and focus state to identify dictation controls but does not read or transmit conversation text.
+
+## Crystal browser extension (separate product)
+
+The Crystal browser extension uses the product name **Crystal**; distinguish builds by version. Crystal 0.18.1 is the existing stable source under `Crystal-Companion/`; its metadata and install URL remain unchanged. Crystal 0.18.1.3 (Committees and My Notebook) and Crystal 0.18.2-beta.1 (research-loop beta) are experimental candidates maintained separately, not updates to this repository's installed scripts. No new experimental installer or release is provided here. Do not replace an installed build or assume its saved settings migrate on a userscript name change. The Quest ChatGPT Enhancer documented above is unaffected.
