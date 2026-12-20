@@ -1,0 +1,3 @@
+f60312cafe8efa94ba4d2395aa6db268a3c0ef76ddd4644d8ac7d4ff6552bb3d  Crystal-Beta.user.js
+84d4ff834f78745d635f9c38d2bb60f0a5f12708981b4f4756bfe82c3fe12aba  Crystal-Chat-Recovery.user.js
+360c4893bc2e9ca03f11704cec732883123bc695181233a9c7639ada9747640f  Crystal-Hover-Icons-Test.user.js
