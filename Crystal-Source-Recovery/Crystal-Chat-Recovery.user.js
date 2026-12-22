@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Crystal Chat Recovery (temporary)
 // @namespace    crystal.recovery.local
-// @version      0.2.0-beta.1
+// @version      0.2.0-beta.2
 // @description  Download a local backup of loaded ChatGPT messages, visible code and chosen local files.
 // @match        https://chatgpt.com/*
 // @grant        none
@@ -20,24 +20,64 @@ function selectedName(s){
 }
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 function collect(doc){
-  const allowed=new Set(['assistant','user']), turns=[], blocks=[], links=[];
-  let frames=0;
-  for(const node of doc.querySelectorAll('[data-message-author-role]')){
+  const turnSelector='[data-testid^="conversation-turn-"], article[data-turn]';
+  const roleSelector='[data-message-author-role]';
+  const hiddenSelector='[hidden],[aria-hidden="true"],[inert],[contenteditable="true"]';
+  const allowed=new Set(['assistant','user']), turns=[], blocks=[], links=[], explicit=new Map();
+  const visible=(el)=>{
+    if(el.closest(hiddenSelector))return false;
+    const css=doc.defaultView.getComputedStyle(el);
+    if(css.visibility!=='visible')return false;
+    if(el.getClientRects().length)return true;
+    if(css.display!=='contents')return false;
+    if(typeof doc.createRange!=='function')return false;
+    const range=doc.createRange();
+    range.selectNodeContents(el);
+    return range.getClientRects().length>0;
+  };
+  const candidates=Array.from(doc.querySelectorAll(roleSelector+','+turnSelector));
+  for(const node of candidates){
     const role=node.getAttribute('data-message-author-role');
-    if(!allowed.has(role)||node.hidden||node.closest('[hidden],[aria-hidden="true"],[inert]')||!node.getClientRects().length)continue;
+    if(!allowed.has(role)||!visible(node))continue;
+    const wrapper=node.closest(turnSelector);
+    if(!wrapper)continue;
+    if(!explicit.has(wrapper))explicit.set(wrapper,[]);
+    explicit.get(wrapper).push(node);
+  }
+  let frames=0;
+  for(const node of candidates){
+    const ownRole=node.getAttribute('data-message-author-role'), wrapper=node.closest(turnSelector);
+    let role=ownRole, bodies=[node];
+    if(role===null){
+      if(!wrapper||wrapper!==node||explicit.has(node)||!visible(node))continue;
+      role=node.getAttribute('data-turn');
+      if(!allowed.has(role))continue;
+      const selector=role==='assistant'?'.markdown, [data-message-content]':'[data-message-content], .whitespace-pre-wrap';
+      bodies=Array.from(node.querySelectorAll(selector)).filter(el=>visible(el)&&el.closest(turnSelector)===node);
+      bodies=bodies.filter(el=>!bodies.some(other=>other!==el&&other.contains(el)));
+      if(!bodies.length)continue;
+    }else{
+      if(!allowed.has(role)||!visible(node))continue;
+      if(explicit.get(wrapper)?.some(el=>el!==node&&el.contains(node)))continue;
+    }
     const id=turns.length+1;
-    turns.push({id,role,text:node.innerText||''});
-    if(role!=='assistant') continue;
-    frames+=node.querySelectorAll('iframe').length;
-    for(const a of node.querySelectorAll('a[download]'))if(!a.closest('[hidden],[aria-hidden="true"],[inert]')&&a.getClientRects().length)links.push({id,label:(a.textContent.trim()||a.getAttribute('download')||'Unnamed attachment').slice(0,120)});
+    turns.push({id,role,text:bodies.map(el=>el.innerText||'').join('\n\n')});
+    if(role!=='assistant')continue;
     let n=0;
-    for(const el of node.querySelectorAll('pre code')){
-      if(el.closest('[hidden],[aria-hidden="true"],[inert]')||!el.getClientRects().length)continue;
-      const text=el.textContent;
-      if(!text||!text.trim())continue;
-      const lang=(String(el.className).match(/(?:^|\s)language-([a-z0-9+#-]+)/i)||[])[1]?.toLowerCase()||'';
-      const ext=({html:'html',svg:'svg',xml:'xml',js:'js',javascript:'js',css:'css',json:'json',typescript:'ts',ts:'ts',jsx:'jsx',tsx:'tsx',python:'py',markdown:'md'})[lang]||'txt';
-      blocks.push({id,path:'visible-code/turn-'+id+'-block-'+(++n)+'.'+ext,text});
+    for(const body of bodies){
+      frames+=Array.from(body.querySelectorAll('iframe')).filter(visible).length;
+      for(const a of body.querySelectorAll('a[download]'))if(visible(a))links.push({id,label:(a.innerText.trim()||a.getAttribute('download')||'Unnamed attachment').slice(0,120)});
+      for(const pre of body.querySelectorAll('pre')){
+        if(!visible(pre))continue;
+        const code=pre.querySelector('code'), el=code||pre;
+        if(!visible(el))continue;
+        const text=el.textContent;
+        if(!text||!text.trim())continue;
+        const lang=String((String(el.className).match(/(?:^|\s)language-([a-z0-9+#-]+)/i)||[])[1]||el.getAttribute('data-language')||pre.getAttribute('data-language')||'').toLowerCase();
+        const extensions={html:'html',svg:'svg',xml:'xml',js:'js',javascript:'js',css:'css',json:'json',typescript:'ts',ts:'ts',jsx:'jsx',tsx:'tsx',python:'py',markdown:'md'};
+        const ext=Object.hasOwn(extensions,lang)?extensions[lang]:'txt';
+        blocks.push({id,path:'visible-code/turn-'+id+'-block-'+(++n)+'.'+ext,text});
+      }
     }
   }
   return {turns,blocks,frames,links};
@@ -70,7 +110,7 @@ if(typeof document==='undefined'){if(typeof module==='object')module.exports={zi
 if(window.top!==window||document.getElementById('crystal-chat-recovery-local'))return;
 const host=document.createElement('div');host.id='crystal-chat-recovery-local';document.body.append(host);
 const s=host.attachShadow({mode:'open'});
-s.innerHTML='<style>:host{all:initial;position:fixed;bottom:5rem;right:1rem;z-index:2147483645;color:#e8f1ef;font:15px/1.4 system-ui}button{background:#173d3a;color:#f5faf8;padding:.65rem .8rem;border:1px solid #88b9b0;border-radius:.65rem;font:inherit;cursor:pointer;min-height:44px}button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3px}section{width:min(19rem,calc(100vw - 3rem));background:#162b29;padding:.9rem;border:1px solid #88b9b0;border-radius:.7rem;box-shadow:0 10px 40px #0005;margin-bottom:.35rem}input{max-width:100%;margin:.4rem 0}p{margin:.5rem 0}label{display:block}section{max-height:65vh;overflow:auto}#inventory p{overflow-wrap:anywhere}#inventory pre{white-space:pre-wrap;max-height:12rem;overflow:auto}</style><section id="panel" hidden aria-label="Crystal Chat Recovery"><strong>Back up this chat</strong><p>Scroll up until the earliest turn you need is loaded. Code blocks are copies from the page, not verified full files.</p><label for="files">Add original files you already downloaded (optional)</label><input id="files" type="file" multiple accept=".html,.htm,.svg,.js,.mjs,.cjs,.jsx,.ts,.tsx,.css,.json,.md,.txt,.png,.jpg,.jpeg,.webp,.gif,.woff,.woff2,.dil,.xml,.py,.zip"><div id="inventory" aria-label="Source inventory"></div><button id="refresh" type="button">Refresh preview</button> <button id="source" type="button">Download source bundle</button> <button id="save" type="button">Download backup</button><p id="status" role="status">Nothing uploaded. Your browser saves the bundle locally.</p></section><button id="open" type="button" aria-expanded="false" aria-controls="panel">Chat backup</button>';
+s.innerHTML='<style>:host{all:initial;position:fixed;bottom:5rem;right:1rem;z-index:2147483645;color:#e8f1ef;font:15px/1.4 system-ui}button{background:#173d3a;color:#f5faf8;padding:.65rem .8rem;border:1px solid #88b9b0;border-radius:.65rem;font:inherit;cursor:pointer;min-height:44px}button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3px}section{width:min(19rem,calc(100vw - 3rem));background:#162b29;padding:.9rem;border:1px solid #88b9b0;border-radius:.7rem;box-shadow:0 10px 40px #0005;margin-bottom:.35rem}input{max-width:100%;margin:.4rem 0}p{margin:.5rem 0}label{display:block}section{max-height:65vh;overflow:auto}#inventory p{overflow-wrap:anywhere}#inventory pre{white-space:pre-wrap;max-height:12rem;overflow:auto}</style><section id="panel" hidden aria-label="Crystal Chat Recovery"><strong>Back up this chat</strong><p>Test build 0.2.0-beta.2. Scroll up until the earliest turn you need is loaded. Code blocks are copies from the page, not verified full files.</p><label for="files">Add original files you already downloaded (optional)</label><input id="files" type="file" multiple accept=".html,.htm,.svg,.js,.mjs,.cjs,.jsx,.ts,.tsx,.css,.json,.md,.txt,.png,.jpg,.jpeg,.webp,.gif,.woff,.woff2,.dil,.xml,.py,.zip"><div id="inventory" aria-label="Source inventory"></div><button id="refresh" type="button">Refresh preview</button> <button id="source" type="button">Download source bundle</button> <button id="save" type="button">Download backup</button><p id="status" role="status">Nothing uploaded. Your browser saves the bundle locally.</p></section><button id="open" type="button" aria-expanded="false" aria-controls="panel">Chat backup</button>';
 const $=q=>s.querySelector(q);
 const panel=$('#panel'),open=$('#open'),save=$('#save'),input=$('#files'),status=$('#status'),source=$('#source'),inventory=$('#inventory');
 let route='';
@@ -100,7 +140,7 @@ async function download(sourceOnly){
  save.disabled=true;source.disabled=true;
  try{
   const snapshot=collect(document);
-  if(!snapshot.turns.length)throw Error('No rendered chat messages found. Open the conversation in the browser and try again.');
+  if(!sourceOnly&&!snapshot.turns.length)throw Error('No rendered chat messages found. Open the conversation in the browser and try again.');
   const files=Array.from(input.files||[]);
   if(files.reduce((x,f)=>x+f.size,0)>LIMIT)throw Error('Selected files exceed 48 MiB.');
   const entries=sourceOnly?[]:[['chat.html',render(document.title||'Chat backup',snapshot.turns)]];
