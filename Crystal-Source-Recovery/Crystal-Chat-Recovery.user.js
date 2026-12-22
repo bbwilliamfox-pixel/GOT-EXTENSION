@@ -1,0 +1,126 @@
+// ==UserScript==
+// @name         Crystal Chat Recovery (temporary)
+// @namespace    crystal.recovery.local
+// @version      0.2.0-beta.1
+// @description  Download a local backup of loaded ChatGPT messages, visible code and chosen local files.
+// @match        https://chatgpt.com/*
+// @grant        none
+// @noframes
+// @run-at       document-idle
+// ==/UserScript==
+(() => {
+'use strict';
+const LIMIT=48*1024*1024, enc=new TextEncoder();
+function safeName(s){
+  return (String(s).split(/[\\/]/).pop()||'').normalize('NFC').replace(/[<>:"|?*\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,'_').replace(/^\.+|[ .]+$/g,'').slice(0,120)||'untitled';
+}
+function selectedName(s){
+  const n=safeName(s);
+  return /\.(html?|svg|js|mjs|cjs|jsx|tsx?|css|json|md|txt|dil|xml|py|zip|webp|png|jpe?g|gif|woff2?)$/i.test(n)?(/^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])\./i.test(n)?'file-'+n:n):'';
+}
+const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+function collect(doc){
+  const allowed=new Set(['assistant','user']), turns=[], blocks=[], links=[];
+  let frames=0;
+  for(const node of doc.querySelectorAll('[data-message-author-role]')){
+    const role=node.getAttribute('data-message-author-role');
+    if(!allowed.has(role)||node.hidden||node.closest('[hidden],[aria-hidden="true"],[inert]')||!node.getClientRects().length)continue;
+    const id=turns.length+1;
+    turns.push({id,role,text:node.innerText||''});
+    if(role!=='assistant') continue;
+    frames+=node.querySelectorAll('iframe').length;
+    for(const a of node.querySelectorAll('a[download]'))if(!a.closest('[hidden],[aria-hidden="true"],[inert]')&&a.getClientRects().length)links.push({id,label:(a.textContent.trim()||a.getAttribute('download')||'Unnamed attachment').slice(0,120)});
+    let n=0;
+    for(const el of node.querySelectorAll('pre code')){
+      if(el.closest('[hidden],[aria-hidden="true"],[inert]')||!el.getClientRects().length)continue;
+      const text=el.textContent;
+      if(!text||!text.trim())continue;
+      const lang=(String(el.className).match(/(?:^|\s)language-([a-z0-9+#-]+)/i)||[])[1]?.toLowerCase()||'';
+      const ext=({html:'html',svg:'svg',xml:'xml',js:'js',javascript:'js',css:'css',json:'json',typescript:'ts',ts:'ts',jsx:'jsx',tsx:'tsx',python:'py',markdown:'md'})[lang]||'txt';
+      blocks.push({id,path:'visible-code/turn-'+id+'-block-'+(++n)+'.'+ext,text});
+    }
+  }
+  return {turns,blocks,frames,links};
+}
+function render(title,turns){
+ return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;; style-src &apos;unsafe-inline&apos;; base-uri &apos;none&apos;; object-src &apos;none&apos;"><title>'+escape(title)+'</title><style>body{max-width:75ch;padding:1.3rem;margin:auto;background:#edf1ef;color:#162f2e;font:1rem/1.55 system-ui}article{background:#fff;border-radius:.65rem;padding:1rem;margin:1rem 0}pre{white-space:pre-wrap;overflow-wrap:anywhere}h2{font-size:1rem}</style><main><h1>'+escape(title)+'</h1><p>Loaded messages in the selected branch only. This is a transcript, not a copy of its interactive presentations.</p>'+turns.map(t=>'<article><h2>'+t.id+' · '+escape(t.role)+'</h2><pre>'+escape(t.text)+'</pre></article>').join('')+'</main></html>';
+}
+function crc32(arr){let c=0xffffffff;for(const x of arr){c^=x;for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xedb88320:0);}return (c^0xffffffff)>>>0;}
+function header(n){const b=new Uint8Array(n),v=new DataView(b.buffer);return {b,s:(i,x)=>v.setUint16(i,x,true),l:(i,x)=>v.setUint32(i,x,true)};}
+function zip(entries){
+  if(entries.length>4096)throw Error('Too many files. Try a smaller set.');
+  const local=[],central=[],seen=new Set();
+  let at=0,size=0;
+  for(const [path,value] of entries){
+    if(typeof path!=='string'||path.startsWith('/')||/[\\\x00-\x1f]/.test(path)||path.split('/').some(p=>!p||p==='.'||p==='..'))throw Error('Unsafe file name.');
+    const folded=path.toLowerCase();if(seen.has(folded))throw Error('Duplicate file name.');seen.add(folded);
+    const name=enc.encode(path), a=typeof value==='string'?enc.encode(value):value;
+    if(a.byteLength+at>LIMIT)throw Error('Backup exceeds 48 MiB. Remove some selected files and retry.');
+    const crc=crc32(a),h=header(30),q=header(46);
+    h.l(0,0x04034b50);h.s(4,20);h.s(6,0x800);h.s(12,33);h.l(14,crc);h.l(18,a.length);h.l(22,a.length);h.s(26,name.length);
+    q.l(0,0x02014b50);q.s(4,20);q.s(6,20);q.s(8,0x800);q.s(14,33);q.l(16,crc);q.l(20,a.length);q.l(24,a.length);q.s(28,name.length);q.l(42,at);
+    local.push(h.b,name,a);central.push(q.b,name);
+    at+=30+name.length+a.length;size+=46+name.length;
+  }
+  if(at+size+22>LIMIT)throw Error('Backup exceeds 48 MiB.');
+  const z=header(22);z.l(0,0x06054b50);z.s(8,entries.length);z.s(10,entries.length);z.l(12,size);z.l(16,at);
+  return new Blob([...local,...central,z.b],{type:'application/zip'});
+}
+if(typeof document==='undefined'){if(typeof module==='object')module.exports={zip,render,collect,safeName,selectedName};return;}
+if(window.top!==window||document.getElementById('crystal-chat-recovery-local'))return;
+const host=document.createElement('div');host.id='crystal-chat-recovery-local';document.body.append(host);
+const s=host.attachShadow({mode:'open'});
+s.innerHTML='<style>:host{all:initial;position:fixed;bottom:5rem;right:1rem;z-index:2147483645;color:#e8f1ef;font:15px/1.4 system-ui}button{background:#173d3a;color:#f5faf8;padding:.65rem .8rem;border:1px solid #88b9b0;border-radius:.65rem;font:inherit;cursor:pointer;min-height:44px}button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3px}section{width:min(19rem,calc(100vw - 3rem));background:#162b29;padding:.9rem;border:1px solid #88b9b0;border-radius:.7rem;box-shadow:0 10px 40px #0005;margin-bottom:.35rem}input{max-width:100%;margin:.4rem 0}p{margin:.5rem 0}label{display:block}section{max-height:65vh;overflow:auto}#inventory p{overflow-wrap:anywhere}#inventory pre{white-space:pre-wrap;max-height:12rem;overflow:auto}</style><section id="panel" hidden aria-label="Crystal Chat Recovery"><strong>Back up this chat</strong><p>Scroll up until the earliest turn you need is loaded. Code blocks are copies from the page, not verified full files.</p><label for="files">Add original files you already downloaded (optional)</label><input id="files" type="file" multiple accept=".html,.htm,.svg,.js,.mjs,.cjs,.jsx,.ts,.tsx,.css,.json,.md,.txt,.png,.jpg,.jpeg,.webp,.gif,.woff,.woff2,.dil,.xml,.py,.zip"><div id="inventory" aria-label="Source inventory"></div><button id="refresh" type="button">Refresh preview</button> <button id="source" type="button">Download source bundle</button> <button id="save" type="button">Download backup</button><p id="status" role="status">Nothing uploaded. Your browser saves the bundle locally.</p></section><button id="open" type="button" aria-expanded="false" aria-controls="panel">Chat backup</button>';
+const $=q=>s.querySelector(q);
+const panel=$('#panel'),open=$('#open'),save=$('#save'),input=$('#files'),status=$('#status'),source=$('#source'),inventory=$('#inventory');
+let route='';
+function show(v){panel.hidden=!v;open.setAttribute('aria-expanded',String(v));if(v){if(route!==location.pathname){input.value='';route=location.pathname;}preview();$('#refresh').focus();}else open.focus();}
+open.onclick=()=>show(panel.hidden);
+s.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){e.stopPropagation();show(false);}});
+function preview(){
+ const snapshot=collect(document);
+ inventory.replaceChildren();
+ const line=t=>{const p=document.createElement('p');p.textContent=t;inventory.append(p);};
+ const picked=Array.from(input.files||[]);
+ line(snapshot.blocks.length+' visible code candidates · '+picked.length+' selected local files · '+snapshot.frames+' frames not inspected');
+ for(const l of snapshot.links)line('Turn '+l.id+' · Browser attachment (download it normally, then add here): '+l.label);
+ for(const b of snapshot.blocks){
+  const details=document.createElement('details'), summary=document.createElement('summary'), pre=document.createElement('pre');
+  summary.textContent=b.path;pre.textContent=b.text;details.append(summary,pre);
+  const message=document.createElement('p');message.textContent=snapshot.turns.find(t=>t.id===b.id).text;
+  details.append(message);inventory.append(details);
+ }
+ for(const f of picked)line('Selected local file: '+safeName(f.name)+' ('+f.size+' bytes)'+(selectedName(f.name)?'':' — unsupported, will skip'));
+}
+$('#refresh').onclick=preview;input.onchange=preview;
+save.onclick=()=>download(false);source.onclick=()=>download(true);
+async function download(sourceOnly){
+ if(route!==location.pathname){input.value='';route=location.pathname;status.textContent='You changed chats. Review this chat, reselect any files, then try again.';return;}
+ const path=route;
+ save.disabled=true;source.disabled=true;
+ try{
+  const snapshot=collect(document);
+  if(!snapshot.turns.length)throw Error('No rendered chat messages found. Open the conversation in the browser and try again.');
+  const files=Array.from(input.files||[]);
+  if(files.reduce((x,f)=>x+f.size,0)>LIMIT)throw Error('Selected files exceed 48 MiB.');
+  const entries=sourceOnly?[]:[['chat.html',render(document.title||'Chat backup',snapshot.turns)]];
+  for(const id of new Set(snapshot.blocks.map(b=>b.id)))entries.push(['visible-messages/turn-'+id+'.txt',snapshot.turns.find(t=>t.id===id).text]);
+  for(const b of snapshot.blocks)entries.push([b.path,b.text]);
+  const originals=[],skipped=[];
+  for(let i=0;i<files.length;i++){
+    const f=files[i],n=selectedName(f.name);
+    if(!n){skipped.push(safeName(f.name));continue;}
+    const out='picked-originals/'+String(i+1).padStart(3,'0')+'/'+n;
+    entries.push([out,new Uint8Array(await f.arrayBuffer())]);originals.push(out);
+  }
+  if(sourceOnly&&!snapshot.blocks.length&&!originals.length)throw Error('No visible code or supported local files to package. Use a presentation’s own download control if available.');
+  if(path!==location.pathname)throw Error('The chat changed while gathering files. No download started.');
+  entries.push(['backup-status.txt',['Coverage: loaded messages in the current branch only; completeness unknown.','Loaded turns: '+snapshot.turns.length,'Visible code blocks: '+snapshot.blocks.length+' (unverified candidates, not original file evidence)','User-selected files copied byte-for-byte: '+originals.length,'Inline frames seen in assistant messages, not inspected: '+snapshot.frames,'Unsupported selected files skipped: '+(skipped.join(', ')||'none'),sourceOnly?'Source bundle only: assistant messages containing visible code are included; the full chat is omitted.':'Open chat.html for the readable transcript. Inspect external HTML source as text before running it.'].join('\n')+'\n']);
+  const url=URL.createObjectURL(zip(entries)),a=document.createElement('a');
+  a.href=url;a.download=(sourceOnly?'crystal-source-bundle-':'crystal-chat-backup-')+new Date().toISOString().replace(/[:.]/g,'-')+'.zip';a.hidden=true;
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  status.textContent='Download requested: '+snapshot.turns.length+' turns, '+snapshot.blocks.length+' code blocks, '+originals.length+' chosen files. Check Downloads.';
+ }catch(e){status.textContent=e?.message||'Could not create the backup.';}
+ finally{save.disabled=false;source.disabled=false;}
+}
+})();
