@@ -31,3 +31,5 @@ If something breaks, disable the script in Violentmonkey; no browser settings ar
 ## Crystal browser extension (separate product)
 
 The Crystal browser extension uses the product name **Crystal**; distinguish builds by version. Crystal 0.18.1 is the existing stable source under `Crystal-Companion/`; its metadata and install URL remain unchanged. Crystal 0.18.1.3 (Committees and My Notebook) and Crystal 0.18.2-beta.1 (research-loop beta) are experimental candidates maintained separately, not updates to this repository's installed scripts. [Crystal Beta 0.18.2-beta.2 manual installer](Crystal-Beta/README.md) is available separately, without replacing the stable or Quest scripts. Do not replace an installed build or assume its saved settings migrate on a userscript name change. The Quest ChatGPT Enhancer documented above is unaffected.
+
+**[Crystal public test builds and install instructions](Crystal-Test-Builds.md)** — timer, keyboard, recovery, hover, and previous cores.
