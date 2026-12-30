@@ -1,3 +1,18 @@
+# Glasstrove · TikTok beta.22
+
+[Install pinned beta.22](https://raw.githubusercontent.com/bbwilliamfox-pixel/GOT-EXTENSION/074936cc8d619433b65aeae1b54507ce32a0670a/Glasstrove/0.1.0-beta.22/glasstrove.user.js). Replace earlier versions, reload TikTok.
+
+- **Task menu:** large cards explain Transcript Vault, Find Videos, Screening Room, Profiles and Settings, with Back to tools. Advanced controls are nested instead of competing with primary actions.
+- **Transcript toolset:** Save Video saves a verified link and available native cues. Queue Creator adds a verified current creator to your local queue. Vault button displays cue-bearing videos / saved video links. Download captions exports native cues only. Settings switches to Watching or Custom without discarding your custom rail.
+- **Vault:** Videos, Creators, My Profile. Queue creator profiles explicitly, open them and begin Record profile while scrolling; stop and export collected link lists or available cue ZIPs. Older profile captures preserved. A saved link or creator is not a complete downloaded transcript, nor automatic whole-profile scraping.
+- **Optional full-page fullscreen:** on supported browsers, tap Full screen in the menu and exit again with the same control. No native video-only fullscreen fallback, no simulated user action and no promise to hide Orion chrome.
+- **Numeric speed:** real active video's adjacent preset labels at 1× are 1.5× and 0.75×. Lower/upper boundary disables target; click readback and ratechange update. Beta20 route-scoped scroll isolation retained.
+
+**Evidence:** 11/11 regression tests. Real rendered fixture checked the Creator queue, cue count, existing beta18 Liked/Favorites, home cards/Back, nested settings, Watching and Transcript toolset switches, and supported desktop document fullscreen enter/exit. Beta21 actual numeric speed fixture passed. Device installation and iPad/Quest behavior are not reported/verified for beta.22.
+
+### Previously released beta.21
+[Install rollback beta.21](https://raw.githubusercontent.com/bbwilliamfox-pixel/GOT-EXTENSION/ca0f49366b0c27878eff6e2585b87487c6375e87/Glasstrove/0.1.0-beta.21/glasstrove.user.js)
+
 # Glasstrove · TikTok beta.20
 
 [Install pinned beta.20](https://raw.githubusercontent.com/bbwilliamfox-pixel/GOT-EXTENSION/1ef6e03bcff73299e7e4afd44a654542a33b3784/Glasstrove/0.1.0-beta.20/glasstrove.user.js). Disable older versions and reload the TikTok page.
