@@ -1,3 +1,11 @@
+# Glasstrove · TikTok beta.20
+
+[Install pinned beta.20](https://raw.githubusercontent.com/bbwilliamfox-pixel/GOT-EXTENSION/1ef6e03bcff73299e7e4afd44a654542a33b3784/Glasstrove/0.1.0-beta.20/glasstrove.user.js). Disable older versions and reload the TikTok page.
+
+**For You scroll fix:** default on, independently identifies the native snap scroller and only locks redundant outer scrolling on the recognized feed. Hides native feed scrollbar without disabling inner scrolling; oversized recognized feed/controls fitted to visible viewport. Right controls recheck geometry on bounded scroll/viewport events, stale targets fail closed. Settings → Fix extra For You scrolling toggles reversible feature. Browser fixture verified; actual iPad/Quest test pending. Other beta.19 features unchanged.
+
+### Prior release (beta.19)
+
 # Glasstrove · TikTok beta.19
 
 [Install pinned beta.19](https://raw.githubusercontent.com/bbwilliamfox-pixel/GOT-EXTENSION/dd5890ddf3040a9f76c08e4be5ae18f2660db179/Glasstrove/0.1.0-beta.19/glasstrove.user.js). Replace the earlier version; do not run both.
