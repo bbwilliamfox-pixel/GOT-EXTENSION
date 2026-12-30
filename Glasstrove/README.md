@@ -1,3 +1,13 @@
+# Glasstrove · TikTok beta.23
+
+[Install pinned beta.23](https://raw.githubusercontent.com/bbwilliamfox-pixel/GOT-EXTENSION/faab8cd934783675df14ec8bd668384097f2b1c0/Glasstrove/0.1.0-beta.23/glasstrove.user.js). Replace prior version and reload.
+
+**Right controls:** Enable Settings → Right-side touch controls, then close the main menu. Beta.22 could block its own placement checks while the settings panel occupied the target area and fail to retry. Beta.23 defers placement until the panel closes, rechecks actual hit targets, tries a measured offset and bounded alternate position, and reports detailed failures in diagnostics. Numeric speed can use a separately verified active media binding when the native account overlay is unavailable. Native account controls remain unchanged if hit verification fails. All prior toolset/menu functionality retained.
+
+12 regression tests passed. Rendered browser fixture reproduced exact beta22 “No supported touch targets” while panel open and stale control after closing. Beta23 showed deferral; closing yielded genuine 52×52 hit-tested native More and numeric speed controls, and More opened the real fixture Not interested menu. Actual iPad installation/test not yet reported.
+
+### Previous beta.22 (rollback)
+
 # Glasstrove · TikTok beta.22
 
 [Install pinned beta.22](https://raw.githubusercontent.com/bbwilliamfox-pixel/GOT-EXTENSION/074936cc8d619433b65aeae1b54507ce32a0670a/Glasstrove/0.1.0-beta.22/glasstrove.user.js). Replace earlier versions, reload TikTok.
