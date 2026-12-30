@@ -1,0 +1,11 @@
+# Glasstrove · TikTok power-user beta
+
+[Install pinned 0.1.0-beta.2 userscript](https://raw.githubusercontent.com/bbwilliamfox-pixel/GOT-EXTENSION/6c0d02f58e734b1eee6f674efba3a1281ed250f4/Glasstrove/0.1.0-beta.2/glasstrove.user.js) in a compatible userscript manager such as Violentmonkey. Reload TikTok and open the Glasstrove launcher. This is a separate opt-in experiment; keep the older Forager collector as a fallback, and disable overlapping scripts during testing.
+
+- **Study:** identify one visible video and associate a local note with its canonical source. Keep + note saves it; Exclude locally removes it from the exported collection without modifying TikTok. Save visible cue captures only an available displayed timed caption cue, not a complete transcript. Visible Sponsored/LIVE labels are observations, not ad filtering.
+- **Collect:** select the visible creator Posts, Liked or Saved tab in TikTok; Start and scroll normally to load more observed links. Pause, resume, or Stop as needed. Personal Liked/Saved may contain other creators. The selected grid is checked, tab changes stop the job, the limit is up to 300, and no-progress is not a complete-profile guarantee.
+- **Discover:** review the locally collected sources, filter export scope, export links (TXT) or structured local records (JSON). It is not a live hashtag search service. Export the link packet to your separate transcript processor if desired.
+- **Quiet current:** hide recognized optional content only; no network/ad-blocking claim. Disable until reload removes our UI and restores owned modifications on the same recognized source.
+- Other buttons control native speed, seek, mute, pause and fullscreen when a unique source is recognized. No auto-like/follow or account actions.
+
+Thirteen pure checks and selected rendered desktop synthetic operations passed; profile Liked, pause/resume, tab change stop, Saved collection and saved-only packet were tested with synthetic fixtures. Actual TikTok and physical Android/Quest tests pending. Full audio transcription, background data collection, live trend analytics and genuine ad/request blocking are not included. Notes and links stay in manager-local storage until explicitly exported. No remote code or background requests.
