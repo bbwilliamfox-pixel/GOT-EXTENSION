@@ -1,3 +1,18 @@
+# Glasstrove · TikTok beta.19
+
+[Install pinned beta.19](https://raw.githubusercontent.com/bbwilliamfox-pixel/GOT-EXTENSION/dd5890ddf3040a9f76c08e4be5ae18f2660db179/Glasstrove/0.1.0-beta.19/glasstrove.user.js). Replace the earlier version; do not run both.
+
+- **Transcript Vault:** Save transcript from For You captures the verified link and available native caption cues, without adding it to the watch queue. Export TXT or ZIP; missing captions are explicitly listed. Copy earlier mixed watch-list links into the Vault only if you choose.
+- **Screening Room / Find Videos:** Separate watch queue from Explore/Search, with swipe/next/previous and local removal.
+- **Profiles:** Recent and pinned native profile URLs; paste a profile link, return to your own profile, or explicitly record cards while scrolling. Own Liked/Favorites/Videos and other creators' public Videos are collected separately. Stop preserves data; no full profile or full transcript guarantee. Existing beta.18 profile captures are readable from Vault.
+- **Compact profile:** Optional five-column own / six-column public creator mode for supported static grids. Virtualized grids fail open; not validated against all live TikTok profile variants.
+- **Touch:** Enable right-side controls in Settings; turn on Speed +/− for direct active-video rate changes. Native More and muted-only Volume/Unmute remain real. Shop hidden only when recognized, reversible.
+- **Performance:** Light mode default, no automatic prefetch. Reduced redundant watch-queue filtering, preserves Discovery catalogue across tab changes, coalesces recorder mutations. Whole-device speed and native TikTok account persistence not established.
+
+Browser fixtures verified distinct storage, ZIP manifests, prior profile data, public creator deduplication and stop, pinned/recent profile UI, six-column static fixture, Shop hiding, and active-video speed 1× → 1.25× → 1×. Actual iPad/Quest testing remains necessary.
+
+## Previous beta.18 reference (rollback)
+
 # Glasstrove · TikTok beta.18
 
 [Install pinned 0.1.0-beta.18](https://raw.githubusercontent.com/bbwilliamfox-pixel/GOT-EXTENSION/610beabe35eb8e4bcaab3cea5dce31fe07c531c3/Glasstrove/0.1.0-beta.18/glasstrove.user.js) in a compatible userscript manager. Disable older versions and reload TikTok.
