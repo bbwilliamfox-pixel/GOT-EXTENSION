@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Crystal Radio Cross-site Test
 // @namespace crystal.radio.cross-site-test.v1
-// @version 0.1.0-test.2
+// @version 0.1.0-test.3
 // @updateURL https://raw.githubusercontent.com/bbwilliamfox-pixel/GOT-EXTENSION/main/Crystal-Radio-Cross-site-Test/update-channel/experimental/Crystal-Radio-Cross-site-Test.user.js
 // @downloadURL https://raw.githubusercontent.com/bbwilliamfox-pixel/GOT-EXTENSION/main/Crystal-Radio-Cross-site-Test/update-channel/experimental/Crystal-Radio-Cross-site-Test.user.js
 // @description One paired Radio test on two public example-domain roots; fixed synthetic markers only.
@@ -89,8 +89,8 @@ function createAutoTyped({scope,transport,ledger,enabled,visible,clock,collector
 }
 
 const sites=Object.freeze({'https://example.com':{chatId:'41000000-0000-4000-8000-000000000003',kind:'fixture-capabilities'},'https://example.org':{chatId:'42000000-0000-4000-8000-000000000003',kind:'imprinter-specimen'}}),site=sites[location.origin],route=()=>!!site&&location.pathname==='/'&&!location.search&&!location.hash;if(!route())return;
-const configKey='private.crystal.radio.typed-test.device',pairedKey='private.crystal.radio.typed-test.paired-observed.v2',leaseKey='private.crystal.radio.typed-test.station.auto.v2.'+site.kind,journalKey='private.crystal.radio.typed-test.journal.auto.v2.'+site.kind,terminalKey='private.crystal.radio.typed-test.terminal.auto.v2.'+site.kind;
-const packets=Object.freeze({'fixture-capabilities':{v:1,kind:'fixture-capabilities',mutationObserver:true,intersectionObserver:false,visualViewport:true},'imprinter-specimen':{v:1,kind:'imprinter-specimen',site:1,route:2,viewport:[23,40],counts:[1,0,0,0,1,0,0,0,0,0,0,0,0,0],geometry:[[1,0,0,0,23,40],[5,1,1,25,20,5]],assets:[],truncated:false,screenshot:0}});
+const configKey='private.crystal.radio.typed-test.device',pairedKey='private.crystal.radio.typed-test.paired-observed.v2',leaseKey='private.crystal.radio.typed-test.station.auto.v3.'+site.kind,journalKey='private.crystal.radio.typed-test.journal.auto.v3.'+site.kind,terminalKey='private.crystal.radio.typed-test.terminal.auto.v3.'+site.kind;
+const packets=Object.freeze({'fixture-capabilities':{v:1,kind:'fixture-capabilities',mutationObserver:true,intersectionObserver:true,visualViewport:true},'imprinter-specimen':{v:1,kind:'imprinter-specimen',site:1,route:2,viewport:[23,40],counts:[1,0,0,0,1,0,0,0,0,0,0,0,0,0],geometry:[[1,0,0,0,23,40],[5,1,1,25,20,5]],assets:[],truncated:false,screenshot:0}});
 const clone=x=>JSON.parse(JSON.stringify(x)),visible=()=>route()&&document.visibilityState==='visible';
 let timer=null,busy=false,cancel=null,connected=false,registered=false,delay=1000,reads=0,closed=false,halted=false,reg=null;
 const root=document.createElement('aside');root.id='crystal-radio-auto-fixture';root.style.cssText='position:fixed;top:12px;right:12px;z-index:2147483647;background:#17352d;color:white;padding:10px;border-radius:8px;font:14px system-ui;max-width:260px';const sh=root.attachShadow({mode:'open'});sh.innerHTML='<button id="enroll" type="button">Enroll Radio once</button><button id="stop" type="button">Stop</button><p id="status" role="status">Not enrolled</p><a id="pair" hidden target="_blank" rel="noopener noreferrer" style="color:white">Approve test device</a>';document.body.append(root);
