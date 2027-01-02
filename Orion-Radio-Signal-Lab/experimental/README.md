@@ -1,0 +1,5 @@
+# Crystal Radio Signal Lab (experimental)
+
+Separate disposable Orion extension. This test reads one fixed public signal from GitHub and calls the native updater that the prior manual button uses. It only recognizes the pinned harmless 0.0.2 example.com userscript, with exact SHA-256 validation; no paired live Radio endpoint, arbitrary remote commands, account data, or credentials. It stops after a bounded series of checks while example.com is open. It does not modify Beta 7 or the original Violentmonkey extension.
+
+Install the ZIP via Orion's Extensions > Add > From File, not Violentmonkey backup. Open https://example.com/ and wait 20–60 seconds without pressing Check Radio signal. When the status says Radio update received, refresh once. The success marker is `Crystal Radio signal test 0.0.2 · setting retained`. If it does not appear, report the displayed status. This is a physical experiment: build and package scope checked; no new desktop browser validation. Disable/remove only the disposable lab when finished.
