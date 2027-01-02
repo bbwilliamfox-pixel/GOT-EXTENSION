@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Crystal Unified Testing Beta
 // @namespace crystal.unified.testing.v1
-// @version 0.19.0-beta.11
+// @version 0.19.0-beta.12
 // @description Crystal Testing Beta with integrated private Radio Loop setup and existing Light/performance tools.
 // @match https://chatgpt.com/*
 // @grant GM_getValue
@@ -28,7 +28,7 @@ const competingCrystal=()=>Array.from(document.body.children).some(node=>{
 if(location.origin!=='https://chatgpt.com'||!document.body||document.getElementById(betaHostId)||competingCrystal())return;
 const host=document.createElement('div');host.id=betaHostId;host.style.cssText='position:fixed;right:12px;bottom:80px;z-index:2147483647';
 const root=host.attachShadow({mode:'open'});document.body.append(host);
-root.innerHTML="<style>[hidden]{display:none!important}button,textarea,input{font:inherit;color:#eee;background:#202938;border:1px solid #64748b;border-radius:6px;padding:8px}textarea,input:not([type=checkbox]){width:100%;box-sizing:border-box}section{background:#10151d;color:#eee;padding:12px;width:min(460px,88vw);max-height:70vh;overflow:auto;font:14px system-ui}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>\n<button id=\"toggle\" type=\"button\" aria-expanded=\"false\" aria-controls=\"panel\">Crystal</button>\n<button type=\"button\" id=\"crystalMinimalReveal\" hidden title=\"Reveal original ChatGPT page\">Reveal chat</button>\n<button type=\"button\" id=\"manualContinue\" title=\"Send Continue once\">Continue</button><span id=\"manualContinueStatus\" role=\"status\"></span>\n<section id=\"panel\" hidden aria-label=\"Crystal test widget\">\n<h2>Crystal · Testing beta.11</h2>\n<div aria-label=\"Work mode\"><button type=\"button\" id=\"crystalModeOptimized\" aria-pressed=\"true\">Optimized</button><button type=\"button\" id=\"crystalModeLoop\" aria-pressed=\"false\">Crystal Loop</button></div>\n<p id=\"crystalModeStatus\" role=\"status\">Ordinary ChatGPT; optional tools off.</p>\n<details id=\"crystalLoopMenu\" open><summary>Loop controls</summary><p>Nothing runs until you press Start. Choose a finite budget before running.</p><button type=\"button\" id=\"crystalManualToggle\" aria-pressed=\"true\">Continue shortcut: On</button>\n<label>Continuation instruction<textarea id=\"loopPrompt\" rows=\"5\"></textarea></label><button type=\"button\" id=\"loopPaste\">Paste prompt</button><button type=\"button\" id=\"loopDelete\">Delete prompt</button><button type=\"button\" id=\"loopClearDraft\">Clear chat draft</button>\n<fieldset><legend>Iteration budget</legend><button type=\"button\" id=\"budget1\">1</button><button type=\"button\" id=\"budget5\">5</button><button type=\"button\" id=\"budget25\">+25</button><p id=\"budgetStatus\" aria-live=\"polite\"></p></fieldset>\n<label for=\"loopWait20\"><input type=\"checkbox\" id=\"loopWait20\"> Wait 20 seconds after each reply</label><button type=\"button\" id=\"loopStart\">Start / Resume</button><button type=\"button\" id=\"loopPause\">Pause</button><button type=\"button\" id=\"loopReset\">Stop / Reset</button><pre id=\"loopStatus\" role=\"status\"></pre><button type=\"button\" id=\"crystalMinimalToggle\" hidden aria-pressed=\"false\">Minimal view: Off</button><p id=\"crystalMinimalStatus\" role=\"status\"></p></details>\n<details id=\"crystalPerformanceMenu\"><summary>Performance</summary><p>Crystal Light. All optimizations start off for a clean comparison.</p><button type=\"button\" id=\"lightStatic\" aria-pressed=\"false\">Static Dot status: Off</button><button type=\"button\" id=\"lightRender\" aria-pressed=\"false\">Defer heavy rendering: Off</button><p id=\"lightStatus\" role=\"status\"></p><button type=\"button\" id=\"lightFocus\">Focus composer</button><p><a id=\"lightDot\" href=\"https://chatgpt.com/dots\">Open Dot</a></p><button type=\"button\" id=\"lightDiag\">Start 45-second diagnostic</button><button type=\"button\" id=\"lightRenderTest\">Test heavy rendering (45 seconds)</button><button type=\"button\" id=\"lightDiagAgain\" hidden>New 45-second diagnostic</button><p id=\"lightDiagStatus\" role=\"status\"></p><textarea id=\"lightDiagOutput\" aria-label=\"Diagnostic report; select and copy\" readonly hidden rows=\"5\"></textarea></details>\n<details id=\"crystalToolsMenu\"><summary>Recovery &amp; testing tools</summary>\n<button type=\"button\" id=\"crystalRecoveryToggle\" aria-pressed=\"false\">Open Conversation Recovery</button><p id=\"crystalRecoveryStatus\" role=\"status\">0.3.0-beta.1 · source-only / chat ZIP, local export.</p><div id=\"crystalRecoveryMount\" hidden></div>\n<div id=\"crystalMailboxMount\"></div><div id=\"crystalDiagnosticsMount\"><button type=\"button\" id=\"crystalDiagnosticDownload\">Download diagnostic ZIP</button><button type=\"button\" id=\"crystalSafeReset\">Safe reset</button><p id=\"crystalDiagnosticStatus\" role=\"status\">No prompts, replies, URLs or credentials in diagnostics.</p></div></details></section>";
+root.innerHTML="<style>[hidden]{display:none!important}button,textarea,input{font:inherit;color:#eee;background:#202938;border:1px solid #64748b;border-radius:6px;padding:8px}textarea,input:not([type=checkbox]){width:100%;box-sizing:border-box}section{background:#10151d;color:#eee;padding:12px;width:min(460px,88vw);max-height:70vh;overflow:auto;font:14px system-ui}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>\n<button id=\"toggle\" type=\"button\" aria-expanded=\"false\" aria-controls=\"panel\">Crystal</button>\n<button type=\"button\" id=\"crystalMinimalReveal\" hidden title=\"Reveal original ChatGPT page\">Reveal chat</button>\n<button type=\"button\" id=\"manualContinue\" title=\"Send Continue once\">Continue</button><span id=\"manualContinueStatus\" role=\"status\"></span>\n<section id=\"panel\" hidden aria-label=\"Crystal test widget\">\n<h2>Crystal · Testing beta.12</h2><nav id=\"crystalCardNav\" aria-label=\"Crystal tool cards\"><button type=\"button\" id=\"crystalCardLoop\" aria-controls=\"crystalLoopMenu\" aria-expanded=\"false\"><span>1</span>Loop Controls</button><button type=\"button\" id=\"crystalCardPerformance\" aria-controls=\"crystalPerformanceMenu\" aria-expanded=\"false\"><span>2</span>Performance</button><button type=\"button\" id=\"crystalCardTools\" aria-controls=\"crystalToolsMenu\" aria-expanded=\"false\"><span>3</span>Recovery &amp; Testing Tools</button></nav><div id=\"crystalSecondaryNav\"><button type=\"button\" id=\"crystalCardInbox\" aria-controls=\"crystalInboxMenu\" aria-expanded=\"false\">Inbox / Changes</button><button type=\"button\" id=\"crystalCardSettings\" aria-controls=\"crystalSettingsMenu\" aria-expanded=\"false\">Settings</button></div>\n<div aria-label=\"Work mode\" hidden><button type=\"button\" id=\"crystalModeOptimized\" aria-pressed=\"true\">Optimized</button><button type=\"button\" id=\"crystalModeLoop\" aria-pressed=\"false\">Crystal Loop</button></div>\n<p id=\"crystalModeStatus\" role=\"status\" hidden>Ordinary ChatGPT; optional tools off.</p>\n<details id=\"crystalLoopMenu\" hidden><summary hidden>Loop controls</summary><p>Nothing runs until you press Start. Choose a finite budget before running.</p><button type=\"button\" id=\"crystalManualToggle\" aria-pressed=\"true\">Continue shortcut: On</button>\n<label>Continuation instruction<textarea id=\"loopPrompt\" rows=\"5\"></textarea></label><button type=\"button\" id=\"loopPaste\">Paste prompt</button><button type=\"button\" id=\"loopDelete\">Delete prompt</button><button type=\"button\" id=\"loopClearDraft\">Clear chat draft</button>\n<fieldset><legend>Iteration budget</legend><button type=\"button\" id=\"budget1\">1</button><button type=\"button\" id=\"budget5\">5</button><button type=\"button\" id=\"budget25\">+25</button><p id=\"budgetStatus\" aria-live=\"polite\"></p></fieldset>\n<label for=\"loopWait20\"><input type=\"checkbox\" id=\"loopWait20\"> Wait 20 seconds after each reply</label><button type=\"button\" id=\"loopStart\">Start / Resume</button><button type=\"button\" id=\"loopPause\">Pause</button><button type=\"button\" id=\"loopReset\">Stop / Reset</button><pre id=\"loopStatus\" role=\"status\"></pre><button type=\"button\" id=\"crystalMinimalToggle\" aria-pressed=\"false\">Minimal view: Off</button><p id=\"crystalMinimalStatus\" role=\"status\"></p></details>\n<details id=\"crystalPerformanceMenu\" hidden><summary hidden>Performance</summary><p>Crystal Light. All optimizations start off for a clean comparison.</p><button type=\"button\" id=\"lightStatic\" aria-pressed=\"false\">Static Dot status: Off</button><button type=\"button\" id=\"lightRender\" aria-pressed=\"false\">Defer heavy rendering: Off</button><p id=\"lightStatus\" role=\"status\"></p><button type=\"button\" id=\"lightFocus\">Focus composer</button><p><a id=\"lightDot\" href=\"https://chatgpt.com/dots\">Open Dot</a></p><button type=\"button\" id=\"lightDiag\">Start 45-second diagnostic</button><button type=\"button\" id=\"lightRenderTest\">Test heavy rendering (45 seconds)</button><button type=\"button\" id=\"lightDiagAgain\" hidden>New 45-second diagnostic</button><p id=\"lightDiagStatus\" role=\"status\"></p><textarea id=\"lightDiagOutput\" aria-label=\"Diagnostic report; select and copy\" readonly hidden rows=\"5\"></textarea></details>\n<details id=\"crystalToolsMenu\" hidden><summary hidden>Recovery &amp; testing tools</summary>\n<button type=\"button\" id=\"crystalRecoveryToggle\" aria-pressed=\"false\">Open Conversation Recovery</button><p id=\"crystalRecoveryStatus\" role=\"status\">0.3.0-beta.1 · source-only / chat ZIP, local export.</p><div id=\"crystalRecoveryMount\" hidden></div>\n<div id=\"crystalDiagnosticsMount\"><button type=\"button\" id=\"crystalDiagnosticDownload\">Download diagnostic ZIP</button><p id=\"crystalDiagnosticStatus\" role=\"status\">No prompts, replies, URLs or credentials in diagnostics.</p></div></details><details id=\"crystalSettingsMenu\" hidden><summary hidden>Settings</summary><p>Recovery and Radio troubleshooting. Normal browsing does not require these controls.</p><button type=\"button\" id=\"crystalSafeReset\">Safe reset</button><div id=\"crystalMailboxMount\"></div></details><details id=\"crystalInboxMenu\" hidden><summary hidden>Inbox / Changes</summary><h3>Running widget</h3><p id=\"crystalInboxVersion\"></p><p>Running source confirms the code currently executing, not a separate manager installation receipt.</p><h3>Included changes</h3><ul><li>Three exclusive tool cards and a compact Settings area.</li><li>Working Mode removed from the visible interface; optional Minimal view remains in Loop Controls.</li><li>Radio and safe reset moved to Settings.</li><li>Local update and test information in this Inbox.</li></ul><h3>Release history</h3><ul><li>Beta 10: automatic update confirmed in an earlier device test; this is historical evidence, not a receipt for this instance.</li><li>Beta 11: 45-second opt-in Imprinter, first microphone press excluded; 23 controlled lab checks passed; published experimentally. Actual device test results are separate.</li></ul><h3>Local events and tests</h3><p id=\"crystalInboxTest\"></p><ol id=\"crystalInboxEvents\"></ol><p>Latest 12 events observed by this widget instance, refreshed when opened. Prepared or queued remote updates, manager receipts, and remote tests are not available to this script.</p></details></section>";
 // SKIM ISOLATED CANDIDATE: opt-in placement only.
 const skimMove=document.createElement('button');skimMove.type='button';skimMove.textContent='Move';skimMove.style.touchAction='none';skimMove.setAttribute('aria-label','Move Crystal with pointer or arrow keys');root.insertBefore(skimMove,root.getElementById('toggle'));
 const placementKey='crystal.unified.placement.v1';let skimPos=null,skimDrag=null;try{const v=GM_getValue(placementKey,null);if(v&&Number.isFinite(v.x)&&Number.isFinite(v.y))skimPos={x:Math.max(0,Math.min(1,v.x)),y:Math.max(0,Math.min(1,v.y))}}catch{}
@@ -252,7 +252,7 @@ function watchdogTick(){
 }
 loopStatus('Stopped');
 
-// BEGIN CRYSTAL MINIMAL NATIVE VIEW (beta.11)
+// BEGIN CRYSTAL MINIMAL NATIVE VIEW (beta.12)
 const minimalView=(()=>{
  const MARK='data-crystal-minimal-root',NAVMARK='data-crystal-minimal-nav',STYLE='crystal-minimal-view-style-v01';
  const TRANSCRIPT='ol[data-conversation-transcript][role="list"]',ASSIST='li[data-message-role="assistant"]',USER='li[data-message-role="user"]',BODY='section[aria-label="DIL content"]',PROMPT='p[data-user-message-copy]',COMPLETE='data-message-complete';
@@ -674,7 +674,7 @@ function createCrystalDiagnostics({version,readState,readResourceSummary,onReset
     downloadButton?.addEventListener('click',dl);resetButton?.addEventListener('click',rs);
     return ()=>{downloadButton?.removeEventListener('click',dl);resetButton?.removeEventListener('click',rs)};
   }
-  return Object.freeze({record,download,reset,bind});
+  return Object.freeze({record,download,reset,bind,recent:()=>events.slice(-12).map(x=>({...x}))});
 }
 
 
@@ -938,7 +938,7 @@ function mountCrystalLightPerformance({doc,w,root,canRender,closePanel,onChange=
  function reset(){render.stop('Native view restored.');staticStatus.stop();if(diagnostic.state()==='running')diagnostic.stop('cancelled');refresh()}
  // Resume only an explicitly initiated integrated diagnostic. No start on load.
  diagnostic.resume();refresh();
- return {refresh,rendering:()=>render.count()>0,staticEnabled:()=>staticStatus.enabled(),recording:()=>diagnostic.state()==='running',restoreRender,reset};
+ return {refresh,rendering:()=>render.count()>0,staticEnabled:()=>staticStatus.enabled(),recording:()=>diagnostic.state()==='running',diagnosticState:()=>diagnostic.state(),restoreRender,reset};
 }
 
 /* Folio menu skin. No network, timers, observer, or core logic.
@@ -991,17 +991,6 @@ function applyFolioStyle(root, host) {
   } else words.append(make("h2", "folio-title", "Crystal"));
   mast.append(badge, words);
   header.append(mast);
-  const modes = make("div", "folio-mode-frame");
-  const modeLabel = make("p", "folio-label", "Working mode");
-  const modeRow = make("div", "folio-mode-row");
-  const opt = find("crystalModeOptimized");
-  const lp = find("crystalModeLoop");
-  if (opt) { opt.classList.add("folio-mode-choice"); modeRow.append(opt); }
-  if (lp) { lp.classList.add("folio-mode-choice"); modeRow.append(lp); }
-  if (modeRow.childElementCount) {
-    modes.append(modeLabel, modeRow, make("p", "folio-note", "Choose a working view. Start a loop separately."));
-    header.append(modes);
-  }
   panel.prepend(header);
 
   // Keep existing details and IDs as the navigation structure.
@@ -1054,6 +1043,16 @@ const CSS_FOLIO_WIDGET = `
   @supports (height:100dvh){#panel{max-height:min(68dvh,calc(100dvh - 128px))}}
   #panel section{width:auto;max-height:none;overflow:visible;padding:12px;background:transparent;border:1px solid var(--folio-line);border-radius:10px;margin:8px 0}
   #panel > :last-child{margin-bottom:0}
+  #crystalCardNav{position:sticky;top:0;z-index:2;background:var(--folio-panel);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:4px 0}
+  #crystalCardNav button{min-width:0;min-height:64px;line-height:1.2;padding:8px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px}
+  #crystalCardNav span{font-size:11px;color:var(--folio-gold)}
+  #crystalCardNav button[aria-expanded="true"],#crystalSecondaryNav button[aria-expanded="true"]{background:var(--folio-leaf);color:#15201b;border-color:var(--folio-leaf);font-weight:700}
+  #crystalCardNav button[aria-expanded="true"] span{color:#15201b}
+  #crystalSecondaryNav{display:flex;justify-content:flex-end;gap:6px;margin:4px 0}
+  #crystalSecondaryNav button{padding:5px 9px;font-size:12px;min-height:44px}
+  #crystalInboxEvents{padding-inline-start:22px}
+  #crystalInboxEvents li{margin:4px 0}
+
   #panel p{margin:6px 0}
   #panel h2,#panel h3,#panel h4{line-height:1.2}
   #panel h3,#panel h4{margin:12px 0 8px;color:var(--folio-gold);font-size:14px}
@@ -1141,8 +1140,8 @@ function setRecoveryOpen(on){
  btn.textContent=recoveryActive?'Close Conversation Recovery':'Open Conversation Recovery';btn.setAttribute('aria-pressed',String(recoveryActive));
 }
 function changeMode(mode){
- if(radioExclusive()){$('crystalModeStatus').textContent='Stop Directed Radio before changing view.';report('mode','blocked');return}
- if(mode==='loop'&&recoveryBusy()){$('crystalModeStatus').textContent='Wait for requested recovery export before entering Crystal Loop.';report('mode','blocked');return}if(mode===lastMode&&mode===(minimalView.isOn()?'loop':'optimized'))return;
+ if(radioExclusive()){$('crystalModeStatus').textContent=$('crystalMinimalStatus').textContent='Stop Directed Radio in Settings before changing view.';report('mode','blocked');return}
+ if(mode==='loop'&&recoveryBusy()){$('crystalModeStatus').textContent=$('crystalMinimalStatus').textContent='Wait for requested recovery export before entering Minimal view.';report('mode','blocked');return}if(mode===lastMode&&mode===(minimalView.isOn()?'loop':'optimized'))return;
  if(active)halt('Mode changed. Resume manually.');
  cancelManual();
  if(mode==='loop'){
@@ -1180,7 +1179,7 @@ function safeReset(){
  $('loopWait20').checked=false;loopSettings();remaining=null;used=0;stage='ready';loopStatus('Stopped; choose a new finite budget.');resetPlacement();fitDock();syncMode();
  return !minimalView.isOn()&&!offscreenView.isOn()&&!lightPerformance?.staticEnabled()&&!active&&!manualPending&&!recoveryActive&&!mailboxOpen&&!$('loopWait20').checked;
 }
-diagnostics=createCrystalDiagnostics({version:'0.19.0-beta.11',readState:()=>({mode:minimalView.isOn()?'loop':'optimized',toggles:{quiet:true,offscreen:offscreenView.isOn(),compact:false,earlyPreview:false,minimal:minimalView.isOn(),keyboard:false,recovery:recoveryActive,resourceCensus:false,delay:$('loopWait20').checked,manualContinue:!$('manualContinue').hidden,mailbox:mailboxOpen,loop:active}}),onReset:safeReset});
+diagnostics=createCrystalDiagnostics({version:'0.19.0-beta.12',readState:()=>({mode:minimalView.isOn()?'loop':'optimized',toggles:{quiet:true,offscreen:offscreenView.isOn(),compact:false,earlyPreview:false,minimal:minimalView.isOn(),keyboard:false,recovery:recoveryActive,resourceCensus:false,delay:$('loopWait20').checked,manualContinue:!$('manualContinue').hidden,mailbox:mailboxOpen,loop:active}}),onReset:safeReset});
 diagnostics.bind({downloadButton:$('crystalDiagnosticDownload'),resetButton:$('crystalSafeReset'),status:$('crystalDiagnosticStatus')});
 $('loopWait20').addEventListener('change',()=>report('delay',$('loopWait20').checked?'enabled':'disabled'));
 modeSyncReady=true;syncMode();report('widget','initialized');report('quiet','enabled');
@@ -1543,8 +1542,35 @@ return mountRadioSetup();
 }
 
 try{
- const radioMount=document.createElement('div');radioMount.id='crystalRadioMount';radioMount.className='folio-tool-mount';$('crystalLoopMenu').append(radioMount);
+ const radioMount=document.createElement('div');radioMount.id='crystalRadioMount';radioMount.className='folio-tool-mount';$('crystalSettingsMenu').append(radioMount);
  unifiedRadio=mountUnifiedRadio(radioMount,()=>active||manualPending||recoveryActive||recoveryBusy()||minimalView.isOn()||offscreenView.isOn()||!!lightPerformance?.recording()||competingCrystal()||externalRadio());
  root.addEventListener('click',e=>{const id=e.target?.id;if(radioExclusive()&&['lightDiag','lightRenderTest','lightDiagAgain','lightStatic','lightRender'].includes(id)){e.preventDefault();e.stopImmediatePropagation();$('lightStatus').textContent='Stop Directed Radio before using performance testing tools.'}},true);
 }catch{const radioMount=$('crystalRadioMount');if(radioMount)radioMount.textContent='Radio setup unavailable; existing Crystal controls retained.'}
+// UI-only routing: existing controller state is never reset by switching cards.
+function mountCrystalCardNavigation({root,onLeave=()=>{},refreshInbox=()=>{},fit=()=>{}}){
+ const pairs=[['crystalCardLoop','crystalLoopMenu'],['crystalCardPerformance','crystalPerformanceMenu'],['crystalCardTools','crystalToolsMenu'],['crystalCardInbox','crystalInboxMenu'],['crystalCardSettings','crystalSettingsMenu']].map(([button,body])=>({button:root.getElementById(button),body:root.getElementById(body),id:body}));
+ if(!pairs.every(p=>p.button&&p.body))throw Error('Crystal menu controls missing');
+ let selected=null;
+ function choose(id){
+  const next=selected===id?null:id;
+  if(selected&&selected!==next)onLeave(selected);
+  for(const p of pairs){p.body.hidden=true;p.body.open=false;p.button.setAttribute('aria-expanded','false')}
+  selected=next;
+  if(selected){const p=pairs.find(x=>x.id===selected);if(!p){selected=null;return}p.body.hidden=false;p.body.open=true;p.button.setAttribute('aria-expanded','true');if(selected==='crystalInboxMenu')refreshInbox()}
+  fit();
+ }
+ for(const p of pairs)p.button.addEventListener('click',e=>{if(e.isTrusted)choose(p.id)});
+ return Object.freeze({selected:()=>selected,refresh:()=>{if(selected==='crystalInboxMenu')refreshInbox()}});
+}
+function refreshCrystalInbox(){
+ $('crystalInboxVersion').textContent='Running here: 0.19.0-beta.12';
+ const d=lightPerformance?.diagnosticState?.()||'idle';
+ $('crystalInboxTest').textContent=d==='running'?'Timed diagnostic: recording locally.':d==='ready'?'Timed diagnostic: local report available. Open Performance to copy.':'Timed diagnostic: no local report in this session.';
+ const list=$('crystalInboxEvents');list.replaceChildren();
+ const rows=diagnostics?.recent?.()||[];
+ if(!rows.length){const item=document.createElement('li');item.textContent='No recorded local events yet.';list.append(item)}
+ for(const row of rows){const item=document.createElement('li');item.textContent=row.sequence+' · '+row.feature+' · '+row.code;list.append(item)}
+}
+const crystalCardNav=mountCrystalCardNavigation({root,onLeave:id=>{if(id==='crystalToolsMenu'&&recoveryActive)setRecoveryOpen(false)},refreshInbox:refreshCrystalInbox,fit:fitDock});
+
 })();
